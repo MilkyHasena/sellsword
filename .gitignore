@@ -1,13 +1,13 @@
-node_modules/
+node_modules
 __pycache__/
 *.pyc
 venv/
+dist/
 *.blend1
 # made again by make.py
-out/*.glb
-out/*.wav
-out/[a-z][0-9]*.png
-out/an*.png
-out/ha*.png
-out/hk*.png
-out/sp*.png
+**/source/out/*.glb
+**/source/out/[a-z]*.png
+**/source/out/meta.json
+**/source/out/geo.blend
+environment/kit/out/*.glb
+tools/tests/out/

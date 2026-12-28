@@ -1,0 +1,29 @@
+{
+ "note": "Where weapons and effects attach. Always use a socket name, never a position typed in by hand. offset is in metres along the bone's own axes.",
+ "sockets": {
+  "hand_r": {
+   "bone": "hand_r"
+  },
+  "hand_l": {
+   "bone": "hand_l"
+  },
+  "back": {
+   "bone": "spine_03"
+  },
+  "chest": {
+   "bone": "spine_03"
+  },
+  "hip_l": {
+   "bone": "thigh_l"
+  },
+  "hip_r": {
+   "bone": "thigh_r"
+  },
+  "head": {
+   "bone": "head"
+  },
+  "ground": {
+   "bone": "Root"
+  }
+ }
+}

@@ -1,0 +1,25 @@
+# Events
+
+One part of the game announces what happened. Others react. The code is `contract/bus.js`.
+
+- Announce: `bus.emit('step', {by: 'player', pos, side, speed})`
+- React: `bus.on('step', e => ...)`
+
+`by` is who did it, `to` is who it happened to, `pos` is where, `dir` is the direction it came from or went. Don't keep `pos` or `dir`: copy them if you need them later.
+
+| Event | Announced by | Carries | Means |
+|---|---|---|---|
+| `step` | player, enemies | `by pos` and `side speed` or `drag` | A foot came down |
+| `stop` | player | `by pos` | He came to a halt from a run |
+| `dodge.start` `dodge.tumble` `dodge.land` | player | `by pos` | Push-off, shoulder on the ground, feet down |
+| `attack.start` | player, enemies | `by pos` and `dir` for the player | A shot leaves, or an enemy begins its warning |
+| `attack.dash` | enemies | `by pos` | It commits and lunges or leaps |
+| `attack.hit` | enemies | `by to pos dir` | It reached him. **Not damage yet:** `mechanics/` decides that |
+| `shot.hit` | shots | `by what pos dir` | A shot struck `flesh` or `stone` |
+| `damage` | mechanics for the player, each enemy for itself | `by to pos dir`, `dead`, `height` | Someone was hurt |
+| `death` | enemies | `by to pos` | It is finished |
+| `spawn` `rising` `land` `call` `fall` `burning` `burn.start` | enemies | `by pos`, `after` | Arriving, calling out, collapsing, turning to ash |
+
+`preview: true` marks events from the character viewer. They are heard but raise no dust.
+
+**New event?** Add it to this table in the same change. `python make.py check` looks for events that are missing here.

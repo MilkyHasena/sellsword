@@ -1,5 +1,0 @@
-// yard.cjs tag : gameplay view at several spots plus eye-level views
-const tag=process.argv[2]||'y';require('./shot.cjs')(async p=>{await p.addStyleTag({content:'#panel,#keys,#tip,header,#mode,#roll{visibility:hidden!important}'});let n=0;
-for(const[x,z,zm]of [[-2.2,-2.2,11.5],[-6.6,-6.6,11.5],[-6.5,5,11.5],[0,1.2,14]]){await p.evaluate(([x,z,zm])=>{const g=game;g.pos.set(x,0,z);g.vel.set(0,0,0);g.zoom(zm);g.mouse.set(.3,.1);for(let i=0;i<70;i++)g.step(1/60);g.render()},[x,z,zm]);await p.screenshot({path:`out/${tag}${n++}.png`})}
-for(const a of [[-1.2,1.9,-.6,-4.7,1.7,-4.7],[-3,1.9,8.5,-9.4,1.6,1]]){await p.evaluate(a=>{const g=game;g.pos.set(0,0,0);for(let i=0;i<40;i++)g.step(1/60);const c=g.cam;c.fov=45;c.position.set(a[0],a[1],a[2]);c.lookAt(a[3],a[4],a[5]);c.updateProjectionMatrix();c.updateMatrixWorld();g.render()},a);await p.screenshot({path:`out/${tag}${n++}.png`})}
-console.log(await p.evaluate(()=>{let t=0,m=0;game.scene.traverse(o=>{if(o.isMesh&&o.geometry){m++;t+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3}});return 'tris '+t+' meshes '+m}))},{width:960,height:600});

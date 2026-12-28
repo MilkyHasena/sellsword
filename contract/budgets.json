@@ -1,0 +1,19 @@
+{
+ "note": "Limits per part. check.py warns above 'limit' and fails above 'most'.",
+ "triangles": {
+  "character/export/mercenary.glb": {
+   "limit": 100000,
+   "most": 260000
+  },
+  "enemies/*/export/*.glb": {
+   "limit": 15000,
+   "most": 95000
+  }
+ },
+ "megabytes": {
+  "the whole page": {
+   "limit": 60,
+   "most": 80
+  }
+ }
+}

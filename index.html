@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Sellsword courtyard</title>
+<meta name="claude:search" content="A playable 3D isometric action RPG character test. Walk a leather-coated, one-eyed mercenary around a torchlit ruin with WASD while he strafes and aims at the mouse cursor, dodge roll with Space, and open a rig viewer that shows the skeleton and plays each animation clip. Dark fantasy look, in the vein of Path of Exile.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Almendra:wght@700&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#eadfca;--dim:#b3a78f;--red:#a8261c;--panel:rgba(18,14,12,.86);--line:rgba(234,223,202,.2)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#0a0b0d;color:var(--ink);font:500 16px/1.4 "Alegreya Sans","Segoe UI",sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:0}
+body.play canvas{cursor:none}
+h1{font:700 clamp(26px,4vw,38px)/1.05 Almendra,Georgia,serif;margin:0;text-shadow:0 2px 14px #000}
+header{position:fixed;left:20px;top:16px;pointer-events:none}
+#load{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:16px;background:#0a0b0d;transition:opacity .7s;text-align:center;padding:24px}
+#load.off{opacity:0;pointer-events:none}
+#load h1{font-size:clamp(34px,7vw,52px)}
+#bar{width:min(320px,70vw);height:6px;background:#2a211d}
+#bar i{display:block;height:100%;width:0;background:var(--red)}
+#msg{margin:0;color:var(--dim)}
+#keys{position:fixed;left:20px;bottom:18px;display:flex;flex-wrap:wrap;gap:6px 18px;margin:0;padding:0;list-style:none;color:var(--dim);max-width:calc(100% - 310px);text-shadow:0 1px 6px #000;pointer-events:none}
+kbd{font:700 14px/1 "Alegreya Sans",sans-serif;color:var(--ink);background:rgba(30,23,20,.9);border:1px solid var(--line);border-bottom-width:3px;border-radius:4px;padding:4px 7px;margin-right:4px;display:inline-block}
+button{font:700 16px/1 "Alegreya Sans",sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:4px;min-height:44px;padding:0 16px;cursor:pointer}
+button:hover{background:#33231e}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+#br{position:fixed;right:20px;bottom:18px;z-index:3;display:flex;gap:8px}#snd{min-width:104px}
+#roll{display:none;position:fixed;right:20px;bottom:78px;height:72px;width:72px;border-radius:50%;padding:0}
+#hurt{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 58%,rgba(140,16,10,.6))}#foes .foe{position:fixed;left:0;top:0;display:flex;gap:4px;pointer-events:none}#foes i{width:16px;height:5px;background:#d23a2c;box-shadow:0 0 0 1px #0c0907}#foes i.x{background:#2a211d}
+#walk{position:fixed;right:20px;top:16px;width:264px;z-index:3;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px 14px 12px}#walk label{color:var(--ink)}#walk label span{display:flex;justify-content:space-between;gap:10px}#walk output{color:var(--dim);font-variant-numeric:tabular-nums}#walk button{padding:0 12px;font-size:15px;min-height:36px;width:100%}#walk button:disabled{color:var(--dim);cursor:default;background:none}#walk input{height:34px}#walk summary{cursor:pointer;font-weight:700;min-height:28px;line-height:28px}#walk[open] summary{margin-bottom:4px}#walk:not([open]){width:auto}#walk summary:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#focus{position:fixed;left:50%;top:22%;transform:translateX(-50%);background:var(--panel);padding:10px 18px;border-radius:4px;border:1px solid var(--line);pointer-events:none;white-space:nowrap}
+#panel{position:fixed;right:20px;top:16px;bottom:78px;width:264px;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px;display:grid;gap:14px;align-content:start}
+#panel h2{font:700 20px/1.1 Almendra,Georgia,serif;margin:0 0 8px}
+#clips,#show{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#panel button{padding:0 8px;font-size:15px}
+label{display:grid;gap:4px;color:var(--dim)}
+input[type=range]{width:100%;height:28px;accent-color:var(--red);margin:0}
+#tip{position:fixed;padding:3px 9px;background:#0c0907;border:1px solid var(--line);border-radius:3px;font-size:14px;pointer-events:none;white-space:nowrap}
+#facts{margin:0;color:var(--dim);font-size:15px}
+#stick{position:fixed;width:110px;height:110px;margin:-55px;border:2px solid var(--line);border-radius:50%;pointer-events:none}
+#stick i{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;background:var(--line)}
+[hidden]{display:none!important}
+@media(pointer:coarse){#roll{display:block}#keys{display:none}body.view #roll{display:none}}
+@media(max-width:640px){#keys{bottom:74px;font-size:14px;gap:6px 12px;max-width:calc(100% - 40px)}#walk{top:58px;right:16px;width:auto;padding:6px 12px}#walk[open]{left:16px}#panel{top:auto;left:12px;right:12px;width:auto;max-height:38%;padding:12px}#clips{grid-template-columns:repeat(3,minmax(0,1fr))}header{left:16px;top:12px}}
+</style>
+<script type="importmap">{"imports":{"three":"./game/lib/three.module.js","three/addons/":"./game/lib/addons/"}}</script>
+</head><body class="play">
+<canvas id="c" tabindex="0" aria-label="Courtyard with the mercenary. WASD jogs, Shift sprints, the mouse aims, clicking shoots at a walk, Space dodges. A hooded husk and a giant spider hunt him."></canvas>
+<header><h1>Sellsword courtyard</h1></header>
+<ul id="keys"><li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>Jog</li><li><kbd>Shift</kbd>Sprint</li><li><kbd>Mouse</kbd>Aim</li><li><kbd>Click</kbd>Shoot</li><li><kbd>Space</kbd>Dodge roll</li><li><kbd>Wheel</kbd>Zoom</li><li><kbd>M</kbd>Sound</li><li><kbd>−</kbd><kbd>+</kbd>Jog speed</li></ul>
+<div id="hurt"></div><div id="foes"></div>
+<div id="focus" hidden>Click the courtyard to take control</div>
+<details id="walk" open><summary>Movement speed</summary><label for="jog"><span>Jog <output id="jogv" for="jog">100%</output></span></label><input id="jog" type="range" min="70" max="140" step="5" value="100"><label for="sprint"><span>Sprint <output id="sprintv" for="sprint">100%</output></span></label><input id="sprint" type="range" min="70" max="140" step="5" value="100"><button id="pace0" type="button" disabled>Reset speeds</button></details>
+<button id="roll" type="button">Dodge</button>
+<div id="br"><button id="snd" type="button">Sound on</button><button id="mode" type="button">Inspect rig</button></div>
+<section id="panel" aria-label="Rig viewer" hidden>
+<div><h2>Clips</h2><div id="clips"></div></div>
+<label for="speed"><span>Playback speed <output id="speedv">100%</output></span><input id="speed" type="range" min="0" max="150" value="100" step="5"></label>
+<div><h2>Show</h2><div id="show">
+<button type="button" id="t-skel" aria-pressed="true">Skeleton</button><button type="button" id="t-mesh" aria-pressed="true">Character</button><button type="button" id="t-wire" aria-pressed="false">Wireframe</button><button type="button" id="t-phys" aria-pressed="true">Coat physics</button></div></div>
+<p id="facts"></p></section>
+<div id="tip" hidden></div><div id="stick" hidden><i></i></div>
+<div id="load"><h1>Sellsword courtyard</h1><div id="bar"><i></i></div><p id="msg">Loading the mercenary</p></div>
+<script type="module" src="./game/main.js"></script>
+</body></html>

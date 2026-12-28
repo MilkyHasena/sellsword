@@ -1,0 +1,39 @@
+// What each event looks and sounds like. This is the only place that connects events to effects and sounds.
+//   puff(x, z, how many, how strong, height) raises dust ; snd.from(sound, volume, place, options) plays at a place
+export function createReactions({bus,snd,dust}){
+  const puff=(p,n,s,y)=>dust.puff(p.x,p.z,n,s,y),from=(k,g,p,o)=>snd.from(k,g,p,o);
+  const R={
+    player:{
+      step(e){const v=e.speed;if(v>1&&!e.preview)puff(e.pos,v>4?4:2,v>4?.34:v>2.6?.22:.16);snd.step(e.pos,e.side,v)},
+      stop(){snd.sway(.9)},
+      'dodge.start'(e){if(!e.preview)puff(e.pos,5,.5);snd.roll(e.pos)},
+      'dodge.tumble'(e){if(!e.preview)puff(e.pos,8,.7);snd.hit(e.pos)},
+      'dodge.land'(e){if(!e.preview)puff(e.pos,6,.5);snd.land(e.pos)},
+      'attack.start'(){snd.shoot()},
+      damage(e){puff(e.pos,4,.4);snd.wound()}},
+    husk:{
+      spawn(e){from('moan',.55,e.pos,{rate:.86,wet:.7})},
+      rising(e){puff(e.pos,2,.45,.1)},
+      call(e){from('moan',.30,e.pos,{wet:.6,vary:.1})},
+      step(e){from(e.drag?'scuff':'dirt',e.drag?.20*.7:.20,e.pos,{rate:.92})},
+      'attack.start'(e){from('snarl',.52,e.pos,{wet:.5})},
+      'attack.dash'(e){from('whoosh',.34,e.pos,{rate:.9});puff(e.pos,4,.4)},
+      damage(e){puff(e.pos,5,.35,1.15);if(!e.dead)from('snarl',.3,e.pos,{rate:1.15,wet:.5})},
+      death(e){from('wail',.5,e.pos,{wet:.8})},
+      fall(e){from('body',.34,e.pos,{rate:1.15});puff(e.pos,6,.45)},
+      burning(e){puff(e.pos,2,.35,.25)},
+      'burn.start'(e){from('ash',.4,e.pos,{wet:.5})}},
+    spider:{
+      spawn(e){from('thread',.30,e.pos,{wet:.6})},
+      land(e){if(e.after==='thread'){puff(e.pos,8,.55);from('body',.30,e.pos,{rate:1.5})}else{puff(e.pos,6,.45);from('body',.24,e.pos,{rate:1.6})}},
+      step(e){from('tap',.13+.05*Math.min(1,e.speed/3),e.pos,{wet:.3,vary:.16})},
+      'attack.start'(e){from('hiss',.50,e.pos,{wet:.4})},
+      'attack.dash'(e){from('whoosh',.32,e.pos,{rate:1.25});puff(e.pos,4,.4)},
+      damage(e){puff(e.pos,5,.35,.35+e.height);if(!e.dead)from('screech',.26,e.pos,{rate:1.25,wet:.5})},
+      death(e){from('screech',.42,e.pos,{wet:.6})},
+      fall(e){from('body',.30,e.pos,{rate:1.4});puff(e.pos,6,.4)},
+      'burn.start'(e){from('ash',.32,e.pos,{wet:.5})}},
+    shot:{
+      'shot.hit'(e){if(e.what==='stone'){dust.puff(e.pos.x-e.dir.x*.1,e.pos.z-e.dir.z*.1,5,.3,e.pos.y);from('tick',.34,e.pos,{wet:.9})}else from('strike',.6,e.pos,{wet:.4})}}};
+  // damage and death belong to whoever suffers them, everything else to whoever does it
+  for(const name of new Set(Object.values(R).flatMap(Object.keys)))bus.on(name,e=>R[e.to||e.by]?.[name]?.(e))}

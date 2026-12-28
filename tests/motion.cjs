@@ -1,4 +1,0 @@
-require('./shot.cjs')(async p=>{const sharp=0;await p.addStyleTag({content:'#panel,#keys,#tip,header,#mode,#roll{visibility:hidden}'});let n=0;
-const run=async(tag,pre,post,count,skip)=>{await p.evaluate(([pre])=>{const g=game;g.zoom(6.5);g.keys.clear();g.pos.set(-1,0,1);g.vel.set(0,0,0);window.am=()=>{const v=new g.pos.constructor(g.pos.x+3,0,g.pos.z-3).project(g.cam);g.mouse.set(v.x,v.y)};for(let i=0;i<90;i++){am();g.step(1/60)}pre.forEach(k=>g.keys.add(k));if(pre.length)for(let i=0;i<50;i++){am();g.step(1/60)}},[pre]);
-await p.evaluate(post);for(let i=0;i<count;i++){await p.evaluate(s=>{for(let i=0;i<s;i++){am();game.step(1/60)}game.render()},skip);await p.screenshot({path:`out/${tag}${i}.png`,clip:{x:300,y:80,width:500,height:480}})}};
-if(process.argv[2]=='a')await run('ra',['KeyD'],()=>game.roll(),12,5);else{await run('rb',[],()=>game.keys.add('KeyD'),6,4);await run('rc',['KeyD'],()=>game.keys.clear(),6,4)}});

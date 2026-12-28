@@ -9,18 +9,17 @@
 
 ## Where the project stands today
 
-| Area | Today | What that means |
-|---|---|---|
-| Character | 93 bones, 21 clips, solid pipeline | Ready to be its own workshop |
-| Clothes | Merged into the body when the model is packed | Can't be swapped. Needs splitting first |
-| Weapon | Fused into the character model | Same |
-| Enemies | Own models, clips and code | Already nearly separate |
-| Environment | 38 reusable pieces plus a placement plan | Already nearly separate |
-| Effects | Fire, dust, mist and lights are inside `game.js` | Needs moving out |
-| Sound | Own file, but called by name from the game, husk and spider code | Needs events |
-| Mechanics | Inside `game.js`, mixed with lighting and buttons | The biggest job |
+**Stages 0 and 1 are done.** The source is on GitHub, and the code is split into the folders below. The game plays exactly as it did before the split.
 
-There is also no version history yet. The only copies are the live page and the zip. **Fix that before anything else.**
+| Area | Today | Next |
+|---|---|---|
+| Character | Own folder, 93 bones, 21 clips | Lighter hair, to save triangles |
+| Clothes | Folder ready, but still built into the body | Split in stage 4 |
+| Weapons | Handling numbers in `weapons/data/`, shape still part of the body | More types in stage 5 |
+| Enemies | One folder each | Lighter models before adding many |
+| Environment | 38 pieces plus a placement plan | A second level in stage 7 |
+| Effects and sound | React to events in `fx/reactions.js` | Full names, so skills can call them |
+| Mechanics | Own folder, draws and plays nothing itself | Skills as data in stage 2 |
 
 ## The eight workshops
 
@@ -149,8 +148,8 @@ all of them -> game
 
 | Stage | What | Done when |
 |---|---|---|
-| **0. Safety** | Put the source in a GitHub repository | Any earlier version can be restored |
-| **1. Separate** | Move the current code into the folders above, add events. No new features | The game plays exactly as today and all tests pass |
+| **0. Safety** (done) | Put the source in a GitHub repository | Any earlier version can be restored |
+| **1. Separate** (done) | Move the current code into the folders above, add events. No new features | The game plays exactly as today and all tests pass |
 | **2. Prove it** | One complete skill (Fire Bolt) through every workshop | It exists as a data file, with no special code |
 | **3. Fight basics** | Health, death and restart, damage types, 10 to 20 light enemies at once | A fight can be won and lost |
 | **4. Clothes** | Split the body from the outfit, then make a second outfit | Outfits swap while playing |
