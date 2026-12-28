@@ -17,6 +17,6 @@ Everything about items is in `loot.json`. Change it and reload.
 **A new item kind:** add it to `bases`. **A new unique item:** add it to `uniques`.
 **A new bonus or power** also needs a line in `mechanics/stats.js`, and code where it takes effect. The numbers of the powers are `GEAR` in `mechanics/numbers.js`.
 
-`mechanics/systems/gear.js` keeps the bag. It is saved in the browser. The panel is `createBag` in `game/ui.js`, and the light over things on the ground is `fx/vfx/loot.js`.
+`mechanics/systems/gear.js` keeps the bag. It is saved in the browser. Things on the ground stay there until he takes them: F when he is next to one, or a click on its name. The panel is `createBag` in `game/ui.js`, and the light over things on the ground is `fx/vfx/loot.js`.
 
 **Test:** `python make.py check`, then `python make.py test loot`, and `node tools/tests/run.cjs loot` to play the whole level while picking things up.

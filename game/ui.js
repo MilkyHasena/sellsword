@@ -12,11 +12,11 @@ export function createHud({cam,bus,calm},list){const fp=new THREE.Vector3;
   return{hide(){for(const m of marks)m.hidden=true},update(dt){
     list.forEach((f,i)=>{const m=marks[i];f.pips=f.sting.value>.5?2.6:(f.pips||0)-dt;const on=f.pips>0&&f.alive&&f.root.visible&&f.kind!=='king';if(m.hidden===on)m.hidden=!on;if(on){fp.copy(f.pos);fp.y=f.top+.27;fp.project(cam);m.style.transform=`translate(${(fp.x+1)/2*innerWidth}px,${(1-fp.y)/2*innerHeight}px) translate(-50%,-100%)`;m.firstElementChild.style.width=100*Math.max(0,f.hp/f.max)+'%'}})}}}
 // Health and mana, how many enemies are left, and the screens at the end.
-export function createVitals({boss,life,skills,packs,bus,restart,travel,canvas}){
+export function createVitals({boss,lying,life,skills,packs,bus,restart,travel,canvas}){
   let end=0,go=null;const low=$('low'),show=(title,text,button,way)=>{go=way;$('endt').textContent=title;$('endp').textContent=text;$('again').textContent=button;$('go').hidden=!way;if(way)$('go').textContent=way.text;$('end').hidden=false;$(way?'go':'again').focus()},hide=()=>{$('end').hidden=true;clearTimeout(end);canvas.focus()};
   const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'),note=t=>{const n=$('note');n.textContent=t;n.classList.add('on');clearTimeout(note.t);note.t=setTimeout(()=>n.classList.remove('on'),2600)};
   bus.on('death',e=>{if(e.to==='player')end=setTimeout(()=>show('You have fallen',`${packs.left} of ${packs.total} enemies were left.`,'Rise again'),1900)});
-  bus.on('level.clear',e=>{const l=packs.level;end=setTimeout(()=>show(l.won,`All ${packs.total} enemies are gone. It took ${clock(e.time)}. ${l.way.found}`,'Fight again',l.way),1400)});
+  bus.on('level.clear',e=>{const l=packs.level;end=setTimeout(()=>show(l.won,`All ${packs.total} enemies are gone. It took ${clock(e.time)}. ${l.way.found}${lying()?` ${lying()===1?'One item still lies':lying()+' items still lie'} on the ground: choose Keep exploring to fetch ${lying()===1?'it':'them'}.`:''}`,'Fight again',l.way),1400)});
   $('again').onclick=()=>{hide();restart()};$('stay').onclick=hide;$('go').onclick=()=>{hide();travel(go.to)};
   bus.on('pack.clear',e=>note(e.pack[0].toUpperCase()+e.pack.slice(1)+' cleared'));bus.on('level.enter',e=>note(e.name));
   bus.on('boss.sleeps',()=>note('He does not stir while others still walk'));bus.on('roar',e=>{if(e.by==='king'&&packs.boss&&packs.boss.state==='wake')note(boss.name)});let bar=-1;
@@ -80,7 +80,8 @@ export function createBag({gear,life,skills,outfits,bus,canvas,only,cam,pos,paus
   bus.on('loot.take',e=>{tell(tag(e.item));if(shown)gear.seen();draw()});bus.on('bag.full',()=>{draw();tell('<span class="full">Your bag is full. Throw something away to make room.</span>',4200)});
   // names over things on the ground
   const marks=[],v=new THREE.Vector3;label();
-  return{draw,open,get shown(){return shown},update(){gear.drops.forEach((d,n)=>{const m=marks[n]??=$('lying').appendChild(document.createElement('span'));if(m.d!==d||m.full!==d.full){m.d=d;m.full=d.full;m.className='r-'+d.item.rarity;m.textContent=gear.nameOf(d.item)+(d.full?' (bag full)':'')}
+  $('lying').addEventListener('pointerdown',e=>{const m=marks.find(m=>m.contains(e.target));if(!m||paused())return;e.preventDefault();e.stopPropagation();gear.take(m.d);canvas.focus()});
+  return{draw,open,get shown(){return shown},update(){gear.drops.forEach((d,n)=>{const m=marks[n]??=$('lying').appendChild(document.createElement('span'));const on=gear.near===d,key=on?K.label('take'):'';if(m.d!==d||m.full!==d.full||m.key!==key){m.d=d;m.full=d.full;m.key=key;m.className='r-'+d.item.rarity+(on?' on':'');m.innerHTML=(on?`<kbd>${esc(key)}</kbd>`:'')+esc(gear.nameOf(d.item))+(d.full?' (bag full)':'')}m.style.pointerEvents=d.far<3.2?'auto':'none';
       const near=d.age>.4&&Math.hypot(d.pos.x-pos.x,d.pos.z-pos.z)<11;m.hidden=!near;if(near){v.copy(d.pos).setY(.55).project(cam);m.style.transform=`translate(${(v.x+1)/2*innerWidth}px,${(1-v.y)/2*innerHeight}px) translate(-50%,-100%)`}});for(let n=gear.drops.length;n<marks.length;n++)marks[n].hidden=true},hide(){for(const m of marks)m.hidden=true}}}
 // The speed sliders and the sound switch.
 export function createSwitches({W,rig,snd}){const canvas=W.renderer.domElement;

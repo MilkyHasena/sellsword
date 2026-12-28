@@ -2,6 +2,7 @@ import {setStats} from '../stats.js';
 import {inside} from '../../environment/level.js';
 // Items: what enemies drop, what he carries and what he wears. The kinds, numbers and odds are in mechanics/items/loot.json.
 // An item is {id, base, rarity, mods: [[stat, amount]], name: [i, j] for a rare one, unique}. Its texts are worked out from the data file.
+const REACH=1.7,ARM=3.2; // how near he must be to pick something up with the key, and with a click on its name
 export function createGear({bus,player,life,stats,loot,outfits,random=Math.random}){
   const slots=Object.keys(outfits.slots),bag=[],worn={},drops=[],B=loot.bases;let id=1,fresh=0,onChange=()=>{};
   const make=(base,rarity='plain',more={})=>({id:id++,base,rarity,mods:[],...more});
@@ -21,7 +22,7 @@ export function createGear({bus,player,life,stats,loot,outfits,random=Math.rando
     const base=pick(Object.keys(B)),free=loot.affixes.filter(a=>!a.slots||a.slots.includes(B[base].slot)),mods=[];for(let n=loot.rarity[r].affixes;n--&&free.length;){const a=free.splice(Math.floor(random()*free.length),1)[0];mods.push([a.stat,a.min+Math.floor(random()*(a.max-a.min+1))])}
     return make(base,r,{mods,...(r==='rare'?{name:[Math.floor(random()*loot.words[0].length),Math.floor(random()*loot.words[1].length)]}:{})})}
   const tell=(d,again)=>bus.emit('loot.drop',{pos:d.pos,drop:d.id,rarity:d.item.rarity,again});
-  function drop(kind,at,left){const p=at.clone().setY(0);for(let i=0;i<12&&drops.some(d=>d.pos.distanceTo(p)<.7);i++){const x=at.x+random()*2-1,z=at.z+random()*2-1;if(inside(x,z))p.set(x,0,z)}const d={id:id++,item:left||roll(kind),pos:p,age:0,left:!!left};drops.push(d);tell(d);return d}
+  function drop(kind,at,left){const p=at.clone().setY(0);for(let i=0;i<12&&drops.some(d=>d.pos.distanceTo(p)<.7);i++){const x=at.x+random()*2-1,z=at.z+random()*2-1;if(inside(x,z))p.set(x,0,z)}const d={id:id++,item:left||roll(kind),pos:p,age:0,far:99};drops.push(d);tell(d);return d}
   function sum(){const s={},powers=[];for(const k of slots)if(worn[k]){for(const[n,v]of Object.entries(given(worn[k])))s[n]=(s[n]||0)+v;if(powerOf(worn[k]))powers.push(powerOf(worn[k]))}setStats(stats,s,powers);gear.sums=s;gear.powers=powers;life.fit()}
   const changed=slot=>{sum();onChange(slot);save()};
   // kept in this browser. Anything that no longer fits the data file is left out
@@ -34,13 +35,16 @@ export function createGear({bus,player,life,stats,loot,outfits,random=Math.rando
     wear(i){const n=bag.indexOf(i);if(n<0)return false;const s=slotOf(i),old=worn[s];if(old)bag[n]=old;else bag.splice(n,1);worn[s]=i;changed(s);return true},
     takeOff(s){if(!worn[s]||bag.length>=loot.bag)return false;bag.push(worn[s]);worn[s]=null;changed(s);return true},
     get full(){return bag.length>=loot.bag},
-    // throw away: it lies at his feet, and he can pick it up again once he has stepped away from it
+    // throw away: it lies at his feet, and he can pick it up again
     discard(i){const n=bag.indexOf(i);if(n<0)return false;bag.splice(n,1);save();drop('',player.pos,i);bus.emit('loot.leave',{by:'player',pos:player.pos,item:i});return true},
     announce(){for(const d of drops)tell(d,true)},
     // a new run: what lies on the ground is gone, what he carries stays
-    reset(){for(const d of drops)if(d.item.rarity==='unique'&&bag.length<loot.bag){bag.push(d.item);fresh++;save()} // nobody loses a unique item to a restart
-      for(const d of drops)bus.emit('loot.gone',{drop:d.id,pos:d.pos});drops.length=0},
-    update(dt){if(player.fallen)return;for(let k=drops.length;k--;){const d=drops[k];d.age+=dt;const far=Math.hypot(d.pos.x-player.pos.x,d.pos.z-player.pos.z);d.full=bag.length>=loot.bag;if(far>1.4)d.left=d.told=false;if(d.age<.45||far>.95||d.left)continue;if(d.full){if(!d.told){d.told=true;bus.emit('bag.full',{by:'player',pos:d.pos})}continue}drops.splice(k,1);d.item.fresh=true;bag.push(d.item);fresh++;save();bus.emit('loot.gone',{drop:d.id,pos:d.pos});bus.emit('loot.take',{by:'player',pos:d.pos,item:d.item,rarity:d.item.rarity})}},
+    reset(){gear.near=null;for(const d of drops)bus.emit('loot.gone',{drop:d.id,pos:d.pos});drops.length=0},
+    // nothing is picked up by itself: `near` is the thing he could reach, and take() picks up that one or the one that was clicked
+    near:null,
+    update(dt){let b=null,m=REACH;for(const d of drops){d.age+=dt;d.full=bag.length>=loot.bag;d.far=Math.hypot(d.pos.x-player.pos.x,d.pos.z-player.pos.z);if(d.age>.45&&d.far<m){m=d.far;b=d}}gear.near=player.fallen?null:b},
+    take(d=gear.near){const k=drops.indexOf(d);if(k<0||player.fallen||d.age<.45||d.far>ARM)return false;if(bag.length>=loot.bag){bus.emit('bag.full',{by:'player',pos:d.pos});return false}
+      drops.splice(k,1);gear.near=null;d.item.fresh=true;bag.push(d.item);fresh++;save();bus.emit('loot.gone',{drop:d.id,pos:d.pos});bus.emit('loot.take',{by:'player',pos:d.pos,item:d.item,rarity:d.item.rarity});return true},
     load(){let o=null;try{o=JSON.parse(localStorage.getItem('sellsword-bag'))}catch{}bag.length=0;for(const s of slots)worn[s]=null;
       if(o?.worn&&Array.isArray(o.bag)){for(const s of slots){const i=open(o.worn[s]);if(i&&slotOf(i)===s)worn[s]=i}for(const x of o.bag.slice(0,loot.bag)){const i=open(x);if(i)bag.push(i)}}else for(const b of loot.start)worn[B[b].slot]=make(b,'plain',{start:true});sum()}};
   // the last of a pack always leaves something good, and the last of all something unique

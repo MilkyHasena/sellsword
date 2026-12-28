@@ -11,10 +11,10 @@ export function createInput(W){
   const foc=()=>{$('focus').hidden=document.hasFocus()||W.view||matchMedia('(pointer:coarse)').matches};
   const setM=e=>{mouse.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);input.mx=e.clientX;input.my=e.clientY};
   // connected once the player, camera and enemies exist
-  input.connect=({player,camera,wake,skills,life})=>{
+  input.connect=({player,camera,wake,skills,life,gear})=>{
     // skills: their own key from the data file, and the right mouse button for the first one
     const free=e=>!(W.view||W.paused||e.ctrlKey||e.metaKey||e.altKey||e.repeat);
-    addEventListener('keydown',e=>{if(!free(e))return;const c=K.code(e);if(c==='Digit1'||c==='Numpad1')life.drink();else if(c==='KeyX')skills.swap();else if(c&&skills.press(c))wake()});addEventListener('keyup',e=>skills.release(K.code(e)));
+    addEventListener('keydown',e=>{if(!free(e))return;const c=K.code(e);if(c==='Digit1'||c==='Numpad1')life.drink();else if(c==='KeyF')gear.take();else if(c==='KeyX')skills.swap();else if(c&&skills.press(c))wake()});addEventListener('keyup',e=>skills.release(K.code(e)));
     canvas.addEventListener('mousedown',e=>{if(e.button===2&&!W.view&&skills.press('alt'))wake()});addEventListener('mouseup',e=>{if(e.button===2)skills.release('alt')});
     addEventListener('blur',()=>skills.letGo());
   addEventListener('keydown',e=>{if(W.paused||e.metaKey||(e.ctrlKey&&!/^Control/.test(e.code))||(e.altKey&&!/^Alt/.test(e.code))||e.target.tagName==='SELECT')return;const c=K.code(e);if(e.target.tagName==='INPUT'&&!/^Key/.test(e.code))return;

@@ -67,13 +67,13 @@ async function boot(){
   function enter(n){W.level=n;level.show(n);lights.show(n);sky.show(!n);mist.place(n);enemies.packs.use(n)}
   function travel(n,now){if(now){enter(n);restart();bus.emit('level.enter',{name:LEVELS[n].name,level:n});return}const f=$('fade');if(f.className)return;f.className='on';player.reset();setTimeout(()=>{travel(n,true);f.className='';canvas.focus()},420)}
   bus.on('level.clear',()=>bus.emit('way.open',{pos:new THREE.Vector3(...wayAt())}));const wayAt=()=>{const a=LEVELS[W.level].way.at;return[a[0],0,a[1]]};
-  const vitals=createVitals({boss:KING,life,skills,packs:enemies.packs,bus,restart,travel,canvas});
+  const vitals=createVitals({boss:KING,lying:()=>gear.drops.length,life,skills,packs:enemies.packs,bus,restart,travel,canvas});
   const saved=self.claude?.hot?.data;if(saved&&Number.isFinite(saved.x)){pos.set(saved.x,0,saved.z);player.face(saved.yaw);if(saved.x>80)enter(1)}
   const camera=createCamera({W,player,rig}),{look,orb}=camera;if(saved&&Number.isFinite(saved.x))camera.zoom=saved.zoom;
   self.claude?.hot?.snapshot?.(()=>({x:pos.x,z:pos.z,yaw:player.yaw,zoom:camera.zoom}));
   const viewer=createViewer({W,hero,input,pos,wardrobe}),only=n=>{if(n==='bag')closet.open(false);else bag.open(false)},paused=()=>W.paused,closet=createWardrobePanel({wardrobe,gear,canvas,only,paused}),bag=createBag({gear,life,skills,outfits,bus,canvas,only,cam,pos,paused});
   gear.onChange(s=>{closet.follow(s);bag.draw()});closet.all(); // he shows what he wears
-  input.connect({player,camera,wake:enemies.wake,skills,life});createSwitches({W,rig,snd});
+  input.connect({player,camera,wake:enemies.wake,skills,life,gear});createSwitches({W,rig,snd});
   try{const z=+localStorage.getItem('sellsword-far');if(z>=55&&z<=190&&!saved)camera.zoom=z/10}catch{}
   bus.on('slam.hit',()=>player.shake(.11));bus.on('roar',()=>player.shake(.05));
   // while the menu is open nothing moves, and the last picture stays
