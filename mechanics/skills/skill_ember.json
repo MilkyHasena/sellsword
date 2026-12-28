@@ -1,0 +1,16 @@
+{
+  "id": "skill_ember",
+  "name": "Ember",
+  "key": "Click",
+  "clip": ["clip_player_dart_r", "clip_player_dart_l"],
+  "move": "jog",
+  "cooldown": 0.36,
+  "cost": { "mana": 0 },
+  "shot": { "socket": ["palm_r", "palm_l"], "speed": 17, "life": 0.36, "radius": 0.42 },
+  "damage": { "type": "fire", "amount": 6 },
+  "on": {
+    "release": { "sfx": "sfx_ember" },
+    "flight":  { "fx": "fx_ember" },
+    "hit":     { "fx": "fx_ember_hit", "sfx": "sfx_ember_hit" }
+  }
+}

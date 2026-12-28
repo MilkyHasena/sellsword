@@ -2,6 +2,7 @@
 //   puff(x, z, how many, how strong, height) raises dust ; snd.from(sound, volume, place, options) plays at a place
 export function createReactions({bus,snd,dust,library}){
   const puff=(p,n,s,y)=>dust.puff(p.x,p.z,n,s,y),from=(k,g,p,o)=>snd.from(k,g,p,o);
+  let lit=null; // the flames he carries, while he does
   const R={
     player:{
       step(e){const v=e.speed;if(v>1&&!e.preview)puff(e.pos,v>4?4:2,v>4?.34:v>2.6?.22:.16);snd.step(e.pos,e.side,v)},
@@ -11,7 +12,8 @@ export function createReactions({bus,snd,dust,library}){
       'dodge.land'(e){if(!e.preview)puff(e.pos,6,.5);snd.land(e.pos)},
       'attack.start'(){snd.shoot()},
       damage(e){puff(e.pos,4,.4);snd.wound()},
-      death(e){from('sfx_fall',.8,e.pos,{wet:.7})},
+      style(e){lit?.();lit=e.style.hands?library.show(e.style.hands,{...e,pos:e.pos}):null;if(!e.fresh)return;from('cloth',.4,e.pos,{rate:1.1,wet:.2});from('buckle',.2,e.pos,{at:.04});if(lit)library.sound('sfx_ember',e.pos)},
+      death(e){lit?.();lit=null;from('sfx_fall',.8,e.pos,{wet:.7})},
       fall(e){from('body',.6,e.pos,{rate:.9,wet:.5});from('plate',.2,e.pos,{wet:.5});puff(e.pos,8,.6)},
       wear(e){from('cloth',.4,e.pos,{rate:.85,wet:.2});from('buckle',.12,e.pos,{at:.12});from('cloth',.3,e.pos,{at:.16})},
       heal(e){from('sfx_drink',.5,e.pos,{wet:.15})},

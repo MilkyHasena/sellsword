@@ -85,13 +85,45 @@ def death(T=1.75):
             q['lh']=tuple(L(g,h) for g,h in zip(u,v)); q['lcurl']=down['lcurl'] if x>.3 else CURL['l']
         return q
     return f,T
+# ---- fire in both hands. Arms only, laid over the legs of idle, walk, jog and sprint. Hand places are measured from the chest, x to his left.
+OPEN_=dict(index=(10,18,12),middle=(14,20,12),ring=(18,24,14),pinky=(20,26,16),thumb=(-4,8,8)); CLAW_=dict(index=(4,10,8),middle=(6,10,8),ring=(8,14,10),pinky=(10,16,12),thumb=(-8,4,4)); FIST_=dict(index=(46,60,40),middle=(52,64,42),ring=(56,66,42),pinky=(58,66,42),thumb=(14,24,20))
+mir=lambda v:np.array(v,float)*[-1,1,1]
+REST_F=dict(p=(.245,-.315,-.195),f=(-.10,-.86,.30),n=(-.42,.10,1.),e=(.80,.55,-.55),c=OPEN_) # palms up at the waist, a flame in each
+def hands(q,L,R):
+    """L, R: where each hand is, which way the fingers and the palm point, where the elbow goes, how the fingers curl. R is given as if it were the left"""
+    C=rz(-CB)@q['cD']; c=chestpos(q['pp'],q['pD'],q['cD'])
+    for s,k,m in(('l',L,lambda v:np.array(v,float)),('r',R,mir)): q[s+'h']=(c+C@m(k['p']),C@m(k['f']),C@m(k['n'])); q['e'+s]=m(k['e']); q[s+'curl']=k['c']
+    q['cl']={s:(k.get('u',2),k.get('r',6)) for s,k in(('l',L),('r',R))}; return q
+def mixh(a,b,k): return {n:({f:tuple(x*(1-k)+y*k for x,y in zip(a[n][f],b[n][f])) for f in a[n]} if n=='c' else np.array(a[n],float)*(1-k)+np.array(b[n],float)*k) for n in('p','f','n','e','c')}
+def mv(h,x=0,y=0,z=0): return {**h,'p':np.array(h['p'],float)+[x,y,z]}
+def arms_idle(t): a=math.sin(2*math.pi*2*t); b=math.sin(2*math.pi*t); return hands(idle(t),mv(REST_F,.006*b,.004*a,.012*a),mv(REST_F,-.006*b,.004*b,.012*math.sin(2*math.pi*2*t-.9)))
+def arms_walk(t): q=walk(0)[0](t); a=math.cos(2*math.pi*t); return hands(q,mv(REST_F,.005,.030*a,.010*a),mv(REST_F,.005,-.030*a,-.010*a))
+def arms_jog(t):
+    q=run(0)[0](t); a=math.cos(2*math.pi*(t-.03)); H1=dict(p=(.300,-.215,-.215),f=(-.02,-.88,.10),n=(-.30,-.05,1.),e=(.85,.75,-.35),c=OPEN_); return hands(q,mv(H1,.01*a,.075*a,.030*a),mv(H1,-.01*a,-.075*a,-.030*a))
+def arms_sprint(t): # low and wide, palms back, so the flames trail behind him
+    q=run(0,1)[0](t); a=math.cos(2*math.pi*(t-.02)); H1=dict(p=(.315,.045,-.235),f=(.10,.05,-1.),n=(-.15,1.,.10),e=(.80,.55,.15),c=OPEN_); return hands(q,mv(H1,.0,.085*a,.030*a),mv(H1,.0,-.085*a,-.030*a))
+def throw(keys,T,both=False,right=False):
+    def f(t):
+        x=t*T; i=max(0,min(len(keys)-2,sum(1 for k in keys if k[0]<=x)-1)); (a,p),(b,q_)=keys[i][:2],keys[i+1][:2]; e=keys[i+1][2] if len(keys[i+1])>2 else 0; k=min(1,max(0,(x-a)/(b-a))); k=k**1.8 if e else k*k*(3-2*k); h=mixh(p,q_,k); q=idle(0); o=h if both else REST_F; return hands(q,o if right else h,h if right else o)
+    return f,T
+DART=(.34,.12); WAVE=(.78,.30) # length and the moment of release: the same numbers are in character/export/clips.js
+def dart(right):
+    T,rel=DART; back=dict(p=(.315,.02,.045),f=(-.05,-.35,.90),n=(-.25,-.75,.45),e=(.95,.55,-.15),c=CLAW_); out=dict(p=(.045,-.605,.175),f=(-.05,-.80,.45),n=(-.20,-.55,-.75),e=(.70,.30,-.55),c=CLAW_); out=mv(out,0,.075,-.02) if right else out; return throw([(0,REST_F),(rel-.045,back),(rel+.02,out,1),(rel+.07,mv(out,-.03,.0,-.05)),(T,REST_F)],T,right=right)
+def wave():
+    T,rel=WAVE; dip=dict(p=(.265,.095,-.255),f=(-.05,-.75,.10),n=(-.65,-.15,.75),e=(.80,.95,-.15),c=CLAW_); out=dict(p=(.115,-.575,.115),f=(.18,-.25,.95),n=(.05,-1.,-.10),e=(.85,.35,-.40),c=CLAW_); return throw([(0,REST_F),(rel-.10,dip),(rel-.05,mv(dip,0,.01,0)),(rel+.03,out,1),(rel+.20,mv(out,.05,.01,-.02)),(T,REST_F)],T,both=True)
+SWAP=(.50,.24)
+def swap(): # the right hand goes up over the shoulder, to the stock of what hangs on his back
+    T,rel=SWAP; up=dict(p=(.185,.055,.235),f=(-.10,.75,.35),n=(-.25,.25,-1.),e=(.75,-.55,.45),c=FIST_); return throw([(0,REST_F),(rel-.02,up),(rel+.03,up),(T,REST_F)],T,right=True)
 def clips():
     C={'Idle':(idle,4.0,True)}
     for n,p in DIRS: f,T,v=walk(p); C['Walk_'+n]=(f,T,True)
     for n,p in DIRS: f,T,v=run(p); C['Jog_'+n]=(f,T,True)
     f,T,v=run(0,1); C['Sprint']=(f,T,True)
     for n,g in(('Turn_L90',1),('Turn_R90',-1)): f,T=turn(g); C[n]=(f,T,False)
-    f,T=roll(); C['Dodge_Roll']=(f,T,False); f,T=cast(); C['Cast_Fire']=(f,T,False); f,T=death(); C['Death']=(f,T,False); return C
+    f,T=roll(); C['Dodge_Roll']=(f,T,False); f,T=cast(); C['Cast_Fire']=(f,T,False); f,T=death(); C['Death']=(f,T,False)
+    for n,f,T in(('Idle',arms_idle,4.0),('Walk',arms_walk,walk(0)[1]),('Jog',arms_jog,run(0)[1]),('Sprint',arms_sprint,run(0,1)[1])): C['Arms_'+n]=(f,T,True)
+    for n,(f,T) in(('Dart_L',dart(False)),('Dart_R',dart(True)),('Wave',wave()),('Swap',swap())): C['Cast_'+n]=(f,T,False)
+    return C
 motion.clips=clips
 if __name__=='__main__':
     import rnd

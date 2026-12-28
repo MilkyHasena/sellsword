@@ -6,7 +6,7 @@ const V=THREE.Vector3;
 export function createFireMagic({scene,time,onSize,calm},dust){
   const add={transparent:true,depthWrite:false,blending:THREE.AdditiveBlending},hide=m=>{m.visible=false;m.frustumCulled=false;scene.add(m);return m};
   // ---- a ball of flame that always faces the camera. k: brightness, s: its own pattern, hole: opens from the middle as it burns out
-  const quad=new THREE.PlaneGeometry(2,2),balls=Array.from({length:10},(_,i)=>{const m=hide(new THREE.Mesh(quad,new THREE.ShaderMaterial({...add,uniforms:{t:time,k:{value:1},s:{value:i*4.7},hole:{value:0}},
+  const quad=new THREE.PlaneGeometry(2,2),balls=Array.from({length:18},(_,i)=>{const m=hide(new THREE.Mesh(quad,new THREE.ShaderMaterial({...add,uniforms:{t:time,k:{value:1},s:{value:i*4.7},hole:{value:0}},
     vertexShader:'varying vec2 u;void main(){u=position.xy;vec4 c=viewMatrix*modelMatrix*vec4(0.,0.,0.,1.);c.xy+=position.xy*length(modelMatrix[0].xyz);c.z+=length(modelMatrix[0].xyz)*.25;gl_Position=projectionMatrix*c;}',
     fragmentShader:`uniform float t,k,s,hole;varying vec2 u;${noise}void main(){float r=length(u);vec2 q=u*1.7+vec2(s,-t*2.6);float f=fb(q)*.65+fb(q*2.3+vec2(t*.9,s))*.35;float a=smoothstep(.98,.10,r+(f-.5)*.95);a*=smoothstep(hole*1.15-.25,hole*1.15+.05,r+(f-.5)*.5+.02+step(hole,.001));float hot=a*(1.15-r*.75);vec3 c=mix(vec3(.75,.085,.010),vec3(1.35,.46,.075),smoothstep(.15,.70,hot));c=mix(c,vec3(1.9,1.15,.42),smoothstep(.72,1.05,hot));float tongue=.45+.9*smoothstep(.34,.66,f);gl_FragColor=vec4(c*a*k*tongue,1.);}`})));m.renderOrder=4;m.busy=false;return m});
   const ball=()=>{const m=balls.find(b=>!b.busy);if(m){m.busy=true;m.visible=true;m.material.uniforms.hole.value=0}return m},drop=m=>{if(m){m.busy=m.visible=false}};
@@ -37,6 +37,18 @@ export function createFireMagic({scene,time,onSize,calm},dust){
       return run(dt=>{t+=dt;const u=t/.42;if(a){a.position.copy(at);a.scale.setScalar(.35+.95*(1-Math.pow(1-clamp(u,0,1),3)));a.material.uniforms.k.value=1.25*Math.max(0,1-u*.8);a.material.uniforms.hole.value=clamp((u-.18)/.8,.002,1)}
         if(b){b.position.set(at.x,at.y+.25+.5*u,at.z);b.scale.setScalar(.3+.55*u);b.material.uniforms.k.value=.9*Math.max(0,1-u);b.material.uniforms.hole.value=clamp((u-.4)/.6,.002,1)}
         shine(at,19*Math.pow(Math.max(0,1-t/.5),1.6)*(calm?.5:1));return u<1.2},()=>{drop(a);drop(b)})},
+    // a flame in each open hand for as long as he fights this way. e.hands: where the palms are
+    fx_hands_lit(e){const m=e.hands.map(ball);let t=0;return run(dt=>{t+=dt;const g=Math.min(1,t/.25);e.hands.forEach((at,i)=>{at(tp);const q=m[i];if(q){q.position.copy(tp);q.position.y+=.045;q.scale.setScalar((.115+.012*Math.sin(t*13+i*2))*g);q.material.uniforms.k.value=.50}if(R()<dt*16)spark(tp.add(rnd(.07,tv)),rnd(.25,tv),.3+.3*R(),.008+.006*R(),1.9);if(!i)shine(tp,2.4*g)});return true},()=>m.forEach(drop))},
+    fx_ember(e){const m=ball(),b=e.shot,p=b.p.clone(),d=b.d.clone();for(let i=0;i<5;i++)spark(b.p,rnd(1.6,tv).addScaledVector(d,2.5),.12+.12*R(),.010);return run(()=>{if(b.l<=0)return false;if(m){m.position.copy(b.p);m.scale.setScalar(.15);m.material.uniforms.k.value=.75}
+        for(let i=0;i<2;i++){tp.lerpVectors(p,b.p,i/2);spark(tp.add(rnd(.07,tv)),rnd(.4,tv).addScaledVector(d,1.5),.12+.16*R(),.008+.009*R(),1.2)}p.copy(b.p);shine(b.p,6);return true},()=>drop(m))},
+    fx_ember_hit(e){const m=ball(),at=e.pos.clone();let t=0;if(e.what!=='air')for(let i=0;i<14;i++){rnd(2,tv).normalize().multiplyScalar(1+2.2*R());if(e.what==='stone')tv.addScaledVector(e.dir,-1.4);spark(at,tv,.18+.25*R(),.009+.010*R(),-1.2)}
+      return run(dt=>{t+=dt;const u=t/.2;if(m){m.position.copy(at);m.scale.setScalar(.16+.20*u);m.material.uniforms.k.value=1.1*Math.max(0,1-u);m.material.uniforms.hole.value=clamp(u*.8,.002,1)}shine(at,8*Math.max(0,1-u));return u<1},()=>drop(m))},
+    // a wall of fire that rolls out over e.skill.area
+    fx_flame_wave(e){const A=e.skill.area,h=A.angle*Math.PI/360,o=e.pos.clone(),yaw=Math.atan2(e.dir.x,e.dir.z),T=A.reach/A.speed,n=7,B=Array.from({length:n},(_,i)=>({m:ball(),a:yaw+h*.86*(i/(n-1)*2-1),l:.05*R()}));let t=0;o.addScaledVector(e.dir,.1);
+      for(let i=0;i<70;i++){const a=yaw+h*(R()*2-1),v=A.speed*(.45+.6*R());tv.set(Math.sin(a)*v,.4+1.6*R(),Math.cos(a)*v);spark(o,tv,.20+.38*R(),.012+.016*R(),1.4)}
+      {const m=marks[mk++%marks.length];m.position.set(o.x+e.dir.x*A.reach*.55,.016+.001*(mk%4),o.z+e.dir.z*A.reach*.55);m.rotation.z=R()*6;m.scale.setScalar(1.35);m.material.uniforms.s.value=R()*30;m.l=8;m.visible=true}dust.puff(o.x+e.dir.x,o.z+e.dir.z,8,.9,.2);
+      return run(dt=>{t+=dt;for(const b of B)if(b.m){const u=clamp((t-b.l)/T,0,1),s=A.reach*(.10+.82*u),v=clamp((t-T*.75)/.30,0,1);b.m.position.set(o.x+Math.sin(b.a)*s,.95-.40*u,o.z+Math.cos(b.a)*s);b.m.scale.setScalar(.24+.62*u);b.m.material.uniforms.k.value=.42*(1-v*.8);b.m.material.uniforms.hole.value=clamp(v,.002,1)}
+        tp.copy(o).addScaledVector(e.dir,A.reach*.6*clamp(t/T,0,1));shine(tp,9*Math.max(0,1-t/(T+.35))*(calm?.5:1));return t<T+.32},()=>B.forEach(b=>drop(b.m)))},
     // an enemy caught by fire
     fx_hurt_fire(e){const h=.35+(e.height||0);for(let i=0;i<16;i++){tp.copy(e.pos).add(rnd(.5,tv));tp.y=h+R()*.8;spark(tp,rnd(.8,tv),.35+.5*R(),.012+.012*R(),2.6)}}};
   return{effects,

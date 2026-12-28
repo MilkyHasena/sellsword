@@ -10,6 +10,7 @@ One part of the game announces what happened. Others react. The code is `contrac
 | Event | Announced by | Carries | Means |
 |---|---|---|---|
 | `step` | player, enemies | `by pos` and `side speed` or `drag` | A foot came down |
+| `style` | player | `by pos style hands fresh` | He fights another way now. `hands` are two functions that give his palms' places. `fresh` is false when it is only repeated after a restart |
 | `stop` | player | `by pos` | He came to a halt from a run |
 | `dodge.start` `dodge.tumble` `dodge.land` | player | `by pos` | Push-off, shoulder on the ground, feet down |
 | `attack.start` | player, enemies | `by pos` and `dir` for the player | A shot leaves, or an enemy begins its warning |
@@ -25,7 +26,7 @@ One part of the game announces what happened. Others react. The code is `contrac
 | `spawn` `rising` `land` `call` `fall` `burning` `burn.start` | enemies (`fall` also the player) | `by pos`, `after` | Arriving, calling out, collapsing, turning to ash |
 
 | `skill.start` | mechanics | `by skill cast pos at time` | A skill begins. `at(out)` gives the hand's place, `time` is how long until the release |
-| `skill.release` | mechanics | `by skill cast pos dir shot` | It leaves the hand. `shot` is the flying thing: follow its `p` while its `l` is above 0 |
+| `skill.release` | mechanics | `by skill cast pos dir shot` | It leaves the hand. `shot` is the flying thing: follow its `p` while its `l` is above 0. A skill with an `area` has none |
 | `skill.cancel` | mechanics | `by skill cast pos` | Broken off before the release, by a dodge or a blow |
 | `skill.hit` | mechanics | `by skill pos dir what` | It struck `flesh`, `stone`, or ran out in the `air` |
 

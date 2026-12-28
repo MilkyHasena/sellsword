@@ -63,6 +63,10 @@ export function synth(seed=7){
   B.sfx_drink=many(2,()=>{const o=len(.9);for(let k=0;k<3;k++){const t=.05+k*.17,f=U(250,300)+k*45;mix(o,tone(.13,f*.7,f*1.5,.035,.05),.8,t);mix(o,filt(noise(.08,hit(.004,.018)),'bp',U(600,850),1.2),.7,t)}mix(o,filt(noise(.5,bell(.5,1.2)),'hp',3200),.12,.38);return norm(filt(o,'lp',3800),.6)});
   B.sfx_fall=many(1,()=>{const o=len(2.2);mix(o,tone(1.8,88,41,.55,.4),1);mix(o,filt(noise(1.6,t=>Math.min(1,t/.3)*Math.exp(-t/.5)),'lp',240),1.1);return norm(o,.75)});
   const bell_=(f,s,d)=>{const o=len(s);for(const[m,g]of[[1,1],[2.01,.5],[2.98,.28],[4.2,.14]])mix(o,tone(s,f*m,f*m,d/m,.02),g);return o};
+  // fire in both hands: a small quick throw, its sputter, and a broad roaring sweep
+  B.sfx_ember=many(4,()=>{const o=len(.32);mix(o,filt(noise(.24,hit(.010,.050)),'bp',U(900,1250),.7),1.4);mix(o,tone(.16,U(250,290),95,.05,.03),.45);mix(o,grains(.28,18,1500,4600,.0005,.002,t=>.6*Math.exp(-t/.10)),.8,.02);return norm(o,.6)});
+  B.sfx_ember_hit=many(3,()=>{const o=len(.4);mix(o,filt(noise(.2,hit(.002,.035)),'lp',850),1.6);mix(o,tone(.18,U(150,175),62,.05,.02),.6);mix(o,grains(.36,30,1200,4800,.0006,.0025,t=>.7*Math.exp(-t/.12)),.9,.01);return norm(o,.65)});
+  B.sfx_flame_wave=many(3,()=>{const o=len(1.1);mix(o,filt(noise(.9,t=>bell(.62,.9)(Math.min(t,.62))+.12*Math.exp(-t/.3)),'bp',U(520,640),.5),1.9);mix(o,filt(noise(.7,hit(.05,.17)),'lp',360),2.0);mix(o,tone(.6,U(120,135),44,.22,.04),.7);mix(o,grains(1,80,1000,4600,.0007,.003,t=>.8*Math.exp(-t/.34)),.9,.06);return norm(o,.88)});
   B.sfx_pack=many(1,()=>{const o=len(2);mix(o,bell_(146.8,1.9,.7),.8);mix(o,bell_(220,1.7,.55),.45,.09);return norm(o,.5)});
   B.sfx_victory=many(1,()=>{const o=len(4.5);[[146.8,0],[220,.28],[293.7,.56],[370,.84]].forEach(([f,t],i)=>mix(o,bell_(f,3.4,1.15),.8-.1*i,t));return norm(o,.65)});
   return B}

@@ -54,9 +54,9 @@ async function boot(){
   const cloth={},ct=(n,s)=>tex('./clothes/export/tex/'+n+'.jpg',s),wardrobe=createWardrobe({W,rig,body:hero.body,data:outfits,need:{model:n=>glb('./clothes/export/'+n+'.glb'),texture:async n=>{if(n==='character')return m=>hero.materials[m];const m=await(cloth[n]??=(async()=>{const[c,nn,o]=await Promise.all([ct(n+'_col',1),ct(n+'_nor'),ct(n+'_orm')]);return hero.cloth({c,n:nn,o})})());return()=>m}}});
   await wardrobe.dress(outfits.start,true);
   const picture=createPicture(W),input=createInput(W);
-  const enemies=createEnemies(W,{husk,spider}),hud=createHud(W,enemies.list),player=createPlayer({W,input,rig,enemies,marker}),{pos,vel}=player,streaks=createStreaks(W,player.shots.list),skills=createSkills({bus,player,enemies},skillFiles),life=createLife({bus,player}),skillBar=createSkillBar({skills,life,wake:enemies.wake,canvas});
+  const enemies=createEnemies(W,{husk,spider}),hud=createHud(W,enemies.list),player=createPlayer({W,input,rig,enemies,marker}),{pos,vel}=player,streaks=createStreaks(W,player.shots.list),skills=createSkills({bus,player,enemies},skillFiles),life=createLife({bus,player}),skillBar=createSkillBar({skills,life,wake:enemies.wake,canvas,bus,style:player.style});
   // from the beginning, after falling or winning
-  function restart(){enemies.reset();life.reset();skills.reset();skills.refill();library.clear();hud.hide();player.revive(...START);camera.jump();enemies.wake()}
+  function restart(){enemies.reset();life.reset();skills.reset();skills.refill();library.clear();hud.hide();player.revive(...START);if(player.style.hands)player.announce();camera.jump();enemies.wake()}
   const vitals=createVitals({life,skills,packs:enemies.packs,bus,restart,canvas});
   const saved=self.claude?.hot?.data;if(saved&&Number.isFinite(saved.x)){pos.set(saved.x,0,saved.z);player.face(saved.yaw)}
   const camera=createCamera({W,player,rig}),{look,orb}=camera;if(saved&&Number.isFinite(saved.x))camera.zoom=saved.zoom;
@@ -66,7 +66,7 @@ async function boot(){
   input.connect({player,camera,wake:enemies.wake,skills,life});createSwitches({W,rig,snd});
 
   // between playing and the character viewer
-  function setView(v){W.view=v;enemies.show(!v);hud.hide();$('walk').hidden=v;player.reset();skills.reset();library.clear();$('skills').hidden=$('vitals').hidden=v;streaks.update();document.body.className=v?'view':'play';$('panel').hidden=!v;$('keys').hidden=v;$('mode').textContent=v?'Back to courtyard':'Inspect rig';viewer.hide();if(v)viewer.facts();marker.show(!v);mist.show(!v);input.keys.clear();if(!v)player.straighten();input.focus()}
+  function setView(v){W.view=v;enemies.show(!v);hud.hide();$('walk').hidden=v;player.reset();skills.reset();library.clear();$('skills').hidden=$('vitals').hidden=v;streaks.update();document.body.className=v?'view':'play';$('panel').hidden=!v;$('keys').hidden=v;$('mode').textContent=v?'Back to courtyard':'Inspect rig';viewer.hide();if(v)viewer.facts();else{rig.handsTo=rig.slingTo=player.style.open?1:0;rig.settleHands();if(player.style.hands)player.announce()}marker.show(!v);mist.show(!v);input.keys.clear();if(!v)player.straighten();input.focus()}
   $('mode').onclick=e=>{setView(!W.view);e.target.blur();canvas.focus()};
 
   // ---------- frame

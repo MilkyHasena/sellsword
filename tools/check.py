@@ -48,14 +48,28 @@ for n in json.loads(rd('mechanics/skills/index.json')):
     if not os.path.exists(f): bad.append(f'skills: index.json lists {n}, but there is no {f}'); continue
     d=json.loads(rd(f))
     if d['id']!=n: bad.append(f'skills: {f} calls itself {d["id"]}')
-    if d['clip'] not in clipn: bad.append(f'skills: {n} asks for {d["clip"]}, which is not in character/export/clips.js')
-    if d['shot']['socket'] not in sockets: bad.append(f'skills: {n} uses the socket {d["shot"]["socket"]}, which is not in the contract')
-    if d['key'] in keys: bad.append(f'skills: {n} and {keys[d["key"]]} share a key')
-    keys[d['key']]=n
+    many=lambda x:x if isinstance(x,list) else [x]
+    for c in many(d['clip']):
+        if c not in clipn: bad.append(f'skills: {n} asks for {c}, which is not in character/export/clips.js')
+    if ('shot' in d)==('area' in d): bad.append(f'skills: {n} needs either a shot or an area')
+    for c in many((d.get('shot') or d.get('area') or {}).get('socket')):
+        if c not in sockets: bad.append(f'skills: {n} uses the socket {c}, which is not in the contract')
+    keys[n]=d['key']
     for m,v in d['on'].items():
         if m not in('start','release','flight','hit'): bad.append(f'skills: {n} has effects for "{m}", which never happens')
         if v.get('fx') and v['fx'] not in fxn: warn.append(f'skills: {n} asks for the effect {v["fx"]}, not made yet')
         if v.get('sfx') and v['sfx'] not in made: warn.append(f'skills: {n} asks for the sound {v["sfx"]}, not made yet')
+# styles: their skills exist, share no key, and every skill belongs to one
+used=set()
+for i,main,l,rest in re.findall(r"\{id:'(\w+)'.*?main:'(\w+)',skills:\[([^\]]*)\](.*?)\}",rd('weapons/data/styles.js')):
+    mine_=re.findall(r"'(\w+)'",l)+([main] if main!='shot' else []); used|=set(mine_)
+    for n in mine_:
+        if n not in keys: bad.append(f'styles: {i} uses {n}, which is not in mechanics/skills/index.json')
+    k=[keys[n] for n in mine_ if n in keys]
+    for x in {x for x in k if k.count(x)>1}: bad.append(f'styles: two skills of {i} share the key {x}')
+    for x in re.findall(r"hands:'(\w+)'",rest):
+        if x not in fxn: warn.append(f'styles: {i} asks for the effect {x}, not made yet')
+for n in sorted(set(keys)-used): warn.append(f'skills: {n} belongs to no style, so nobody can use it')
 # clothes: every item has its piece, on bones he has, and nothing is left over
 O=json.loads(rd('clothes/outfits.json')); parts={n['name'] for n in pl['nodes'] if 'mesh' in n}
 for i,o in O['outfits'].items():

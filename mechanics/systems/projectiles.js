@@ -5,6 +5,8 @@ const V=THREE.Vector3;
 // Shots in the air: where they are and what they hit. Tall stone and walls stop them. The crossbow's are drawn by fx/vfx/streaks.js, a skill's by its own effect.
 const cut=(p,d,x,z,r,m)=>{const cx=x-p.x,cz=z-p.z,a=cx*d.x+cz*d.z,h=r*r-(cx*cx+cz*cz-a*a);if(h<0)return null;const t=a-Math.sqrt(h);return t<=m&&a+Math.sqrt(h)>=0?Math.max(0,t):null}
 const slab=(p,d,w)=>{let a=0,b=1e9;for(const[o,v,lo,hi]of[[p.x,d.x,w[0],w[2]],[p.z,d.z,w[1],w[3]]]){if(Math.abs(v)<1e-6){if(o<lo||o>hi)return null;continue}let s=(lo-o)/v,e=(hi-o)/v;if(s>e)[s,e]=[e,s];a=Math.max(a,s);b=Math.min(b,e)}return a<=b?a:null}
+// is there tall stone or a wall between here and there?
+export const blocked=(p,d,m)=>TALL.some(([x,z,r])=>cut(p,d,x,z,r,m)!==null)||WALLS.some(w=>{const t=slab(p,d,w);return t!==null&&t<m});
 export class Projectiles{
   // strike(shot, enemy or 'stone', enemies) decides what a hit does; fade(shot) is called when one flies out of time
   constructor(bus,{count=6,strike,fade}={}){this.bus=bus;this.strike=strike||this.plain;this.fade=fade;this.list=Array.from({length:count},()=>({l:0,p:new V,d:new V,s:0,y:0,k:CROSSBOW}))} // l: time left, p: place, d: direction, s: distance flown, y: slope, k: speed, life and radius

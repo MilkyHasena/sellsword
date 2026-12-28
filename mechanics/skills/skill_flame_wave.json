@@ -1,0 +1,15 @@
+{
+  "id": "skill_flame_wave",
+  "name": "Flame Wave",
+  "key": "KeyQ",
+  "clip": "clip_player_wave",
+  "move": "walk",
+  "cooldown": 1.4,
+  "cost": { "mana": 15 },
+  "area": { "socket": "palm_l", "reach": 3.8, "angle": 100, "speed": 13, "push": 1.6 },
+  "damage": { "type": "fire", "amount": 18 },
+  "on": {
+    "start":   { "fx": "fx_fire_gather", "sfx": "sfx_fire_gather" },
+    "release": { "fx": "fx_flame_wave",  "sfx": "sfx_flame_wave" }
+  }
+}

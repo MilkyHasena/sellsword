@@ -4,7 +4,7 @@ const V=THREE.Vector3;
 // Every effect and sound that skills can ask for by name. A name nobody has made yet shows a grey ball and plays a tick, and is listed in `missing`,
 // so a skill can be tried before its art exists.
 //   show(name, event) starts an effect and may return a function that ends it early ; sound(name, place) plays a sound
-const LOUD={sfx_fire_gather:[.34,{wet:.3}],sfx_fire_launch:[.55,{wet:.5}],sfx_fire_burst:[.85,{wet:.8}]}; // volume and options
+const LOUD={sfx_fire_gather:[.34,{wet:.3}],sfx_fire_launch:[.55,{wet:.5}],sfx_fire_burst:[.85,{wet:.8}],sfx_ember:[.34,{wet:.3}],sfx_ember_hit:[.34,{wet:.4}],sfx_flame_wave:[.8,{wet:.7}]}; // volume and options
 export function createLibrary(W,{snd,dust}){
   const fire=createFireMagic(W,dust),FX={...fire.effects},missing=new Set,grey=[];
   const miss=n=>{if(!missing.has(n)){missing.add(n);console.info('Not made yet:',n)}};

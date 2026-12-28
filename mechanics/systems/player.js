@@ -3,6 +3,7 @@ import {clamp,wrap,damp} from '../../contract/math.js';
 import {gait,jog,SPRINT} from '../../character/export/gaits.js';
 import {COLS,bound,inside} from '../../environment/level.js';
 import {CROSSBOW} from '../../weapons/data/crossbow.js';
+import {STYLES} from '../../weapons/data/styles.js';
 import {FEEL,ROLL,HURT,BODY} from '../numbers.js';
 import {Projectiles} from './projectiles.js';
 const V=THREE.Vector3,RD=ROLL.length,CLIP=ROLL.clip,PROFILE=ROLL.profile;
@@ -10,7 +11,7 @@ const V=THREE.Vector3,RD=ROLL.length,CLIP=ROLL.clip,PROFILE=ROLL.profile;
 export function createPlayer({W,input,rig,enemies,marker}){
   const{cam,bus}=W,{keys,mouse,MOVE}=input,shots=new Projectiles(bus),say=(name,more)=>bus.emit(name,{by:'player',pos,...more});
   const ray=new THREE.Raycaster(),ground=new THREE.Plane(new V(0,1,0),0),aim=new V(2,0,2);
-  let trigger=null,aimed=0,shotAsk=0,reload=0,kick=0,stun=0,safe=0,wounds=0,lock=null,act=null,fallen=null;const muzzle=new V,sdir=new V,fp=new V,seg=new V;
+  let style=STYLES[0],ready=0,trigger=null,aimed=0,shotAsk=0,reload=0,kick=0,stun=0,safe=0,wounds=0,lock=null,act=null,fallen=null;const muzzle=new V,sdir=new V,fp=new V,seg=new V;
   // Is the cursor on the husk? Measured against its whole height, so you aim at the body and not at the floor behind it.
   function over(near=1){let r=null,b=near;for(const f of enemies.list){if(!f.alive)continue;const w=f.girth;fp.copy(f.pos);seg.copy(fp);seg.y=f.top;fp.y=f.low;const d=Math.sqrt(Math.max(0,ray.ray.distanceSqToSegment(fp,seg)))/w;if(d<b){b=d;r=f}}return r}
   // which way something thrown from here must go to reach the cursor, and how steeply. A cursor close to an enemy counts as on it.
@@ -19,7 +20,7 @@ export function createPlayer({W,input,rig,enemies,marker}){
   const stopAct=()=>{if(!act)return;const a=act;act=null;rig.over=null;if(!a.done)a.cancel?.()};
   function busy(dt){act.t+=dt;const c=act.clip;if(!act.done&&act.t>=c.release){act.done=true;act.release()}if(act&&act.t>=c.length){act=null;rig.over=null}}
   function pose(){const c=act.clip,t=act.t;rig.over={clip:c.clip,time:t,k:clamp(Math.min(t/.07,(c.length-t)/.15),0,1)};const w=c.twist;for(let i=1;i<w.length;i++)if(t<=w[i][0]){const u=(t-w[i-1][0])/(w[i][0]-w[i-1][0]);return w[i-1][1]+(w[i][1]-w[i-1][1])*u*u*(3-2*u)}return 0}
-  function shoot(dt){shotAsk-=dt;reload-=dt;kick*=1-damp(11,dt);if(trigger!==null)shotAsk=Math.max(shotAsk,.05);aimed=shotAsk>0?Math.max(aimed,.3):aimed-dt;if(shotAsk<=0||reload>0||roll||rollW>.35||stun>0||W.view||rig.run>.55||act)return;if(Math.abs(wrap(aimYaw-yaw-torso))>.45)return; // wait until he has turned to face it
+  function shoot(dt){shotAsk-=dt;reload-=dt;kick*=1-damp(11,dt);if(style.main!=='shot'){aimed-=dt;return}if(trigger!==null)shotAsk=Math.max(shotAsk,.05);aimed=shotAsk>0?Math.max(aimed,.3):aimed-dt;if(shotAsk<=0||reload>0||roll||rollW>.35||stun>0||W.view||rig.run>.55||act)return;if(Math.abs(wrap(aimYaw-yaw-torso))>.45)return; // wait until he has turned to face it
     shotAsk=0;aimed=CROSSBOW.hold;reload=CROSSBOW.reload;kick=CROSSBOW.kick;rig.b.weapon.getWorldPosition(muzzle);sdir.set(aim.x-muzzle.x,0,aim.z-muzzle.z);if(sdir.length()<.9)sdir.set(Math.sin(aimYaw),0,Math.cos(aimYaw));sdir.normalize();muzzle.addScaledVector(sdir,CROSSBOW.reach);const run=Math.hypot(aim.x-muzzle.x,aim.z-muzzle.z);shots.fire(muzzle,sdir,lock?.aimY!==undefined?clamp((lock.aimY-muzzle.y)/Math.max(.6,run-.3),-1.2,.6):0);say('attack.start',{pos:muzzle,dir:sdir})}
   function fight(dt){safe-=dt;stun-=dt;shoot(dt);shots.update(dt,enemies.list);enemies.update(dt,pos,!!roll&&roll.t<RD*ROLL.safe)}
   const pos=new V(0,0,1.2),vel=new V(),lv=new V(),wish=new V(),CR=new V(1,0,-1).normalize(),CD=new V(1,0,1).normalize();
@@ -41,8 +42,8 @@ export function createPlayer({W,input,rig,enemies,marker}){
     want-=dt;cool-=dt;
     if(want>0&&!roll&&cool<=0&&stun<.10){want=0;stopAct();const d=wish.lengthSq()>.02?wish.clone().normalize():new V(Math.sin(yaw),0,Math.cos(yaw));carry=vel.length();roll={t:0,yaw:Math.atan2(d.x,d.z),d,s:0,far:FEEL.roll*(1+.2*spr)};rig.plant();say('dodge.start')}
     // Shooting slows him to a walk that faces the aim. Otherwise he jogs, still facing the aim. Sprinting he turns into his run.
-    if(act?.move==='walk')aimed=Math.max(aimed,.12);const twist=act?pose():0;
-    const firing=aimed>0,fast=!firing&&!roll&&wl>.02&&stun<=0&&(keys.has('ShiftLeft')||keys.has('ShiftRight')||!!input.stick?.run);spr+=((fast?1:0)-spr)*damp(fast?9:16,dt);
+    if(act?.move==='walk')aimed=Math.max(aimed,.12);else if(act)ready=.25;ready-=dt;const twist=act?pose():0;
+    const firing=aimed>0,fast=!firing&&ready<=0&&!roll&&wl>.02&&stun<=0&&(keys.has('ShiftLeft')||keys.has('ShiftRight')||!!input.stick?.run);spr+=((fast?1:0)-spr)*damp(fast?9:16,dt);
     const top=firing?2.05:fast||spr>.5?SPRINT.v*FEEL.sprint*.85:jog(0).v*FEEL.jog;
     if(roll){
       const p0=roll.s;roll.t+=dt;if(roll.t<FEEL.steer&&wish.lengthSq()>.02){roll.d.copy(wish).normalize();roll.yaw=Math.atan2(roll.d.x,roll.d.z)}
@@ -74,9 +75,13 @@ export function createPlayer({W,input,rig,enemies,marker}){
   bus.on('attack.hit',e=>{if(e.to!=='player'||safe>0||W.view||fallen)return;safe=HURT.safe;stun=HURT.stun;wounds++;stopAct();roll=null;want=0;vel.copy(e.dir).multiplyScalar(HURT.push);leanV.addScaledVector(e.dir,HURT.lean);jolt=.05;bus.emit('damage',{to:'player',by:e.by,pos,dir:e.dir,amount:e.amount,type:e.type})});
   return{pos,vel,shots,update:play,aimFrom,socket:(name,out)=>rig.socket(name,out),
     fall(){stopAct();fallen={t:0};roll=null;rollW=0;marker.show(false)},revive(x,z){fallen=null;pos.set(x,0,z);yaw=aimYaw=.7;torso=head=0;safe=1.5;aimed=0;marker.show(true);this.reset()},get fallen(){return!!fallen},
-    act(a){if(fallen||act||roll||rollW>.35||stun>0||W.view)return false;act={...a,t:0,done:false};aimed=Math.max(aimed,.12);return true},
+    act(a){if(fallen||act||roll||rollW>.35||stun>0||W.view)return false;if(a.face&&Math.abs(wrap(aimYaw-yaw-torso))>.8){ready=.25;return false}act={...a,t:0,done:false};if(a.move==='walk')aimed=Math.max(aimed,.12);return true},
     dodge(){want=FEEL.buffer},shoot(){shotAsk=CROSSBOW.ask},
     press(id){trigger=id;shotAsk=CROSSBOW.ask},release(id){if(id===undefined||id===trigger)trigger=null},
+    // the way he fights now, and whether he is asking for its main attack. 'style' is announced again after a restart, so that effects can return
+    get style(){return style},get attacking(){return trigger!==null||shotAsk>0},
+    setStyle(s,fresh=true){style=s;shotAsk=0;rig.handsTo=s.open?1:0;rig.slingTo=s.open?1:0;this.announce(fresh)},
+    announce(fresh=false){say('style',{style,fresh,hands:['palm_r','palm_l'].map(n=>out=>rig.socket(n,out))})},
     // standing still with nothing going on, for when the viewer opens or closes
     reset(){stopAct();trigger=null;shotAsk=0;stun=0;shots.clear();roll=null;rollW=0;vel.set(0,0,0);rig.reset()},
     face(a){yaw=a},straighten(){yaw=wrap(yaw)},

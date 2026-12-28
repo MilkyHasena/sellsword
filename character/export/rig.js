@@ -8,25 +8,36 @@ export const DIRS=['F','FL','L','BL','B','BR','R','FR'];
 const mix=(a,b,k)=>a+(b-a)*k;
 const tv=new V,tv2=new V,tv3=new V,tv4=new V,tq=new Q,tq2=new Q,tq3=new Q;
 
+// on his back: across the shoulders, the stock by his right one
+const BACK={at:[-.10,1.45,-.225],axes:[[0,0,1],[.55,-.83,0],[.83,.55,0]]},M1=new THREE.Matrix4();
 const ARMS=/^(clavicle|upperarm|lowerarm|hand|thumb|index|middle|ring|pinky)_.*quaternion$/;
 export class Rig{
   constructor(gltf){
     this.root=new THREE.Group();this.model=gltf.scene;this.root.add(this.model);
     this.b={};this.model.traverse(o=>{if(o.isBone)this.b[o.name]=o});
     this.mixer=new THREE.AnimationMixer(this.model);this.act={};
-    for(const c of gltf.animations){if(c.name.startsWith('Cast_'))c.tracks=c.tracks.filter(t=>ARMS.test(t.name));const a=this.mixer.clipAction(c);a.play();a.setEffectiveWeight(0);a.paused=false;this.act[c.name]=a}
+    for(const c of gltf.animations){if(/^(Cast|Arms)_/.test(c.name))c.tracks=c.tracks.filter(t=>ARMS.test(t.name));const a=this.mixer.clipAction(c);a.play();a.setEffectiveWeight(0);a.paused=false;this.act[c.name]=a}
     this.over=null; // {clip, time, k}: an arms-only clip laid over the rest, k from 0 to 1
     this.walk=DIRS.map(d=>this.act['Walk_'+d]);this.jogs=DIRS.map(d=>this.act['Jog_'+d]);this.run=0;this.stance=.61;this.jogK=1;this.sprintK=1;
     this.phase=0;this.move=0;this.idleT=0;this.twist=0;this.headTwist=0;this.pitch=0;this.drop=0;
     this.feet=['l','r'].map((s,i)=>({s,off:i*.5,th:this.b['thigh_'+s],ca:this.b['calf_'+s],ft:this.b['foot_'+s],ba:this.b['ball_'+s],corr:new V,yaw:0,lock:new V,lockYaw:0,held:false,step:-1,from:new V,fromYaw:0,land:0}));
+    // a second way to carry his arms ('Arms_' clips), laid over any gait; and the crossbow, in his hand (0) or on his back (1)
+    this.hands=0;this.handsTo=0;this.sling=0;this.slingTo=0;const w=this.b.weapon;this.held={p:w.position.clone(),q:w.quaternion.clone()};
+    this.root.updateMatrixWorld(true);this.onBack=this.b.spine_03.matrixWorld.clone().invert().multiply(new THREE.Matrix4().makeBasis(...BACK.axes.map(a=>new V(...a).normalize())).setPosition(...BACK.at));
     this.initCloth();
   }
+  // hang the crossbow where it belongs, once the chest is in place
+  carry(dt){const w=this.b.weapon;if(!this.sling&&!this.slingTo)return;this.sling=clamp(this.sling+(this.slingTo?dt:-dt)/.09,0,1);w.position.copy(this.held.p);w.quaternion.copy(this.held.q);
+    if(this.sling){M1.copy(w.parent.matrixWorld).invert().multiply(this.b.spine_03.matrixWorld).multiply(this.onBack).decompose(tv,tq,tv2);const k=sm(0,1,this.sling);w.position.lerp(tv,k);w.quaternion.slerp(tq,k)}w.updateMatrixWorld(true)}
+  // straight into a way of carrying things, with no movement in between
+  settleHands(){this.hands=this.handsTo;this.sling=this.slingTo||(this.sling?1e-6:0)}
   clear(){for(const k in this.act)this.act[k].setEffectiveWeight(0)}
   // Sample a weighted set of clips at explicit times; everything is phase driven, so the mixer never free-runs.
   // the fall, taking over from whatever he was doing
-  fall(t){const a=this.act.Death,k=clamp(t/.10,0,1);this.over=null;this.drop=0;if(!t||!this.from)this.from=this.last;this.sample([...(k<1?this.from.map(([a,t,w])=>[a,t,w*(1-k)]):[]),[a,Math.min(t,a.getClip().duration-1e-3),k+1e-4]]);if(k>=1)this.from=null}
+  fall(t){const a=this.act.Death,k=clamp(t/.10,0,1);this.over=null;this.drop=0;this.handsK=Math.max(0,1-k);if(!t||!this.from)this.from=this.last;this.sample([...(k<1?this.from.map(([a,t,w])=>[a,t,w*(1-k)]):[]),[a,Math.min(t,a.getClip().duration-1e-3),k+1e-4]]);if(k>=1)this.from=null}
   sample(list){this.clear();if(!list.some(l=>l[0]===this.act.Death)){this.last=list;this.from=null}let s=0;for(const l of list)s+=l[2];for(const[a,t,w]of list){a.setEffectiveWeight(w/s);a.time=t}
-    const o=this.over;if(o&&o.k>.001){const a=this.act[o.clip];a.setEffectiveWeight(Math.min(o.k,.9998)/(1-Math.min(o.k,.9998)));a.time=Math.min(o.time,a.getClip().duration-1e-3)}
+    const o=this.over,h=Math.min(this.hands*(this.handsK??1),.9998);if(h>.001&&this.arms)for(const[n,u,w]of this.arms){const a=this.act['Arms_'+n];if(w<=0)continue;a.setEffectiveWeight(w*h/(1-h));a.time=u*(a.getClip().duration-1e-3)}
+    if(o&&o.k>.001){const a=this.act[o.clip];a.setEffectiveWeight(Math.min(o.k,.9998)/(1-Math.min(o.k,.9998))/(1-(h>.001&&this.arms?h:0)));a.time=Math.min(o.time,a.getClip().duration-1e-3)}
     this.mixer.update(0);this.model.updateMatrixWorld(true)}
   locomotion(dt,speed,phi,rollT,rollW){
     const g=gait(phi),j=jog(phi),r=speed/g.v,w=clamp(r*1.7,0,1);this.move=w;
@@ -40,6 +51,8 @@ export class Rig{
     if(we<1)C.push([this.act.Idle,this.idleT,(1-we)*k+1e-5]);
     const pair=(set,q)=>{if(q<.002)return;const m=set[i],n=set[(i+1)%8];C.push([m,this.phase*m.getClip().duration,we*(1-f)*k*q+1e-6],[n,this.phase*n.getClip().duration,we*f*k*q+1e-6])};
     if(we>0){pair(this.walk,1-a);pair(this.jogs,a*(1-b));if(b>.002){const q=this.act.Sprint;C.push([q,this.phase*q.getClip().duration,we*k*b])}}
+    this.hands+=(this.handsTo-this.hands)*damp(18,dt);if(Math.abs(this.handsTo-this.hands)<.002)this.hands=this.handsTo;this.handsK=k;
+    if(this.hands)this.arms=[['Idle',this.idleT/this.act.Idle.getClip().duration,1-we],['Walk',this.phase,we*(1-a)],['Jog',this.phase,we*a*(1-b)],['Sprint',this.phase,we*b]];
     if(rollW>0){const a=this.act.Dodge_Roll;C.push([a,Math.min(rollT,a.getClip().duration-1e-3),rollW])}
     this.sample(C)
   }
@@ -119,6 +132,7 @@ export class Rig{
   // If a coat joint has slipped past a leg, to the far side from where it hangs at rest, draw it back.
   unhook(e){for(const c of this.cap){tv3.copy(c.C).sub(c.A);const l=tv3.lengthSq(),t=clamp(tv4.copy(e.p).sub(c.A).dot(tv3)/l,0,1);tv3.multiplyScalar(t).add(c.A);const ax=e.p.x-tv3.x,az=e.p.z-tv3.z,bx=e.rest.x-tv3.x,bz=e.rest.z-tv3.z;if(Math.hypot(ax,az)<.24&&ax*bx+az*bz<0){e.p.lerp(e.rest,.12);return}}}
   cloth(dt,on=true){
+    this.carry(dt);
     for(const ch of this.chains)for(const e of ch.j)e.b.quaternion.copy(e.q0);
     this.b.pelvis.updateMatrixWorld(true);this.b.spine_03.updateMatrixWorld(true);if(!on){this.fresh=true;return}
     for(const c of this.cap){c.a.getWorldPosition(c.A);c.c.getWorldPosition(c.C)}

@@ -12,9 +12,9 @@ export function createInput(W){
   // connected once the player, camera and enemies exist
   input.connect=({player,camera,wake,skills,life})=>{
     // skills: their own key from the data file, and the right mouse button for the first one
-    const free=e=>!(W.view||e.ctrlKey||e.metaKey||e.altKey||e.repeat),first=skills.list[0]?.def.id;
-    addEventListener('keydown',e=>{if(!free(e))return;if(e.code==='Digit1'||e.code==='Numpad1')life.drink();else if(skills.press(e.code))wake()});addEventListener('keyup',e=>skills.release(e.code));
-    canvas.addEventListener('mousedown',e=>{if(e.button===2&&!W.view&&skills.press(first))wake()});addEventListener('mouseup',e=>{if(e.button===2)skills.release(first)});
+    const free=e=>!(W.view||e.ctrlKey||e.metaKey||e.altKey||e.repeat);
+    addEventListener('keydown',e=>{if(!free(e))return;if(e.code==='Digit1'||e.code==='Numpad1')life.drink();else if(e.code==='KeyX')skills.swap();else if(skills.press(e.code))wake()});addEventListener('keyup',e=>skills.release(e.code));
+    canvas.addEventListener('mousedown',e=>{if(e.button===2&&!W.view&&skills.press('alt'))wake()});addEventListener('mouseup',e=>{if(e.button===2)skills.release('alt')});
     addEventListener('blur',()=>skills.letGo());
   addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||(e.target.tagName==='INPUT'&&!/^Key/.test(e.code))||e.target.tagName==='SELECT')return;if(SHIFT[e.code])keys.add(e.code);else if(MOVE[e.code]||(e.code==='Space'&&!W.view)){if(e.code==='Space'&&e.target.tagName==='BUTTON')return;e.preventDefault();keys.add(e.code);if(e.code==='Space'&&!e.repeat)player.dodge();wake()}});
   addEventListener('keyup',e=>keys.delete(e.code));

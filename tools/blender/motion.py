@@ -72,9 +72,9 @@ def fingers(P,s):
             b=f'{n}_0{i+1}_{s}'; d=nrmz(bones[b][2]-bones[b][1]); axis=nrmz(np.cross(d,p)) if n!='thumb' else nrmz(np.cross(d,p*.5-a*1.))
             acc=acc@rax(axis,x) if i else rax(axis,x); P.fk(b,P.D['hand_'+s]@acc)
 def solve(q):
-    old=CURL['l']; CURL['l']=q.get('lcurl',old) # a pose may open or close the left hand
+    old=dict(CURL); CURL.update({s:q[s+'curl'] for s in 'lr' if s+'curl' in q}) # a pose may open or close a hand
     try: return _solve(q)
-    finally: CURL['l']=old
+    finally: CURL.update(old)
 def _solve(q):
     """q: pelvis pos offset, pelvis D, chest D, head D, feet {l,r:(ankle pos,D foot,toe bend deg,knee pole)}, weapon pos/aimD, clav"""
     P=Pose(); P.fk('Root'); P.fk('pelvis',q['pD'],H['pelvis']+q['pp'])
@@ -83,6 +83,8 @@ def _solve(q):
     for s in 'lr':
         a,D,toe,pole=q['feet'][s]; P.ik('thigh_'+s,'calf_'+s,'foot_'+s,a,pole,np.array([0,-1.,0]),D); P.fk('ball_'+s,D@rx(-toe))
         cl=q.get('cl',{}).get(s,(0,0)); sg=1 if s=='l' else -1; P.fk('clavicle_'+s,q['cD']@ry(-sg*cl[0])@rz(sg*cl[1]*-1 if False else -sg*cl[1]))
+    if 'rh' in q: # the right hand is empty too: the crossbow is on his back
+        rh,ff,pp=q['rh']; f_,p_,_=HF['r']; ff=nrmz(ff); pp=nrmz(pp-ff*(pp@ff)); hD=np.stack([ff,pp,np.cross(ff,pp)],1)@np.stack([f_,p_,np.cross(f_,p_)],1).T; wD=hD@WM[:3,:3]; q['w']=(rh-hD@(H['hand_r']-WM[:3,3]),wD)
     wp,wD=q['w']; hD=wD@WM[:3,:3].T; hp=wp+hD@(H['hand_r']-WM[:3,3]); arm(P,'r',hp,hD,q.get('er',np.array([-.55,.25,-1.])))
     x,y,z=wD.T; lc=wp+x*q.get('lx',0)+y*.135+z*.020; f,p,a=HF['l']; ff=nrmz(y*.62+x*.70+z*.12); pp=nrmz(z*1.-ff*(z@ff)); T=np.stack([ff,pp,np.cross(ff,pp)],1)@np.stack([f,p,np.cross(f,p)],1).T
     lh=lc-T@(f*.075+p*.030)
