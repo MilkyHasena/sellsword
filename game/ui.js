@@ -32,18 +32,50 @@ export function createSkillBar({skills,life,wake,canvas,bus,style}){const alts=s
   // the button shows how he fights now; pressing it goes to the next way
   const face=s=>{const n=skills.styles[(skills.styles.indexOf(s)+1)%skills.styles.length];$('style').firstElementChild.innerHTML=ICON[s.id]||'';$('style').title=`${s.name}. Press for ${n.name.toLowerCase()}`;$('style').setAttribute('aria-label',`Fighting with ${s.name.toLowerCase()}, key X for ${n.name.toLowerCase()}`);alts.forEach((k,i)=>b[i].hidden=!skills.mine(k));$('alt').textContent=alts.find(skills.mine)?.def.name||'';$('main').textContent=s.main==='shot'?'Shoot':'Throw embers'};
   bus.on('style',e=>face(e.style));face(style);
-  return{update(){alts.forEach((s,i)=>{if(b[i].hidden)return;b[i].classList.toggle('dry',!skills.can(s));b[i].lastElementChild.style.height=100*s.cool/s.def.cooldown+'%'})}}}
+  return{update(){alts.forEach((s,i)=>{if(b[i].hidden)return;b[i].classList.toggle('dry',!skills.can(s));b[i].lastElementChild.style.height=100*s.cool/s.full+'%'})}}}
 // The wardrobe: a whole outfit at once, or piece by piece. It stays open while you play.
-export function createWardrobePanel({wardrobe,canvas}){const box=$('wardrobe'),D=wardrobe.data;let busy=0;if(innerWidth<=640)$('mix').open=false;
-  const save=()=>{try{localStorage.setItem('sellsword-worn',JSON.stringify(wardrobe.on))}catch{}};
-  const draw=()=>{$('outfits').innerHTML=Object.entries(D.outfits).map(([id,o])=>`<button type="button" data-o="${id}" aria-pressed="${wardrobe.slots.every(s=>(wardrobe.on[s]||null)===(o.items[s]?id:D.outfits[D.bare].items[s]?D.bare:null))}">${o.name}</button>`).join('');
-    $('pieces').innerHTML=wardrobe.slots.map(s=>`<label>${D.slots[s]}<select data-s="${s}">${wardrobe.choices(s).map(id=>`<option value="${id||''}"${(wardrobe.on[s]||null)===id?' selected':''}>${wardrobe.name(s,id)}</option>`).join('')}</select></label>`).join('');$('fitting').textContent=busy?'Fetching…':''};
-  const go=async f=>{busy++;draw();try{await f();save()}catch(e){console.warn(e);$('fitting').textContent='That outfit did not load. Try again.';busy--;return}busy--;draw()};
-  $('outfits').onclick=e=>{const id=e.target.dataset.o;if(id)go(()=>wardrobe.dress(id)).then(()=>canvas.focus())};
-  $('pieces').onchange=e=>{const s=e.target.dataset.s;go(()=>wardrobe.wear(s,e.target.value||null)).then(()=>canvas.focus())};
-  const open=v=>{box.hidden=!v;$('dressing').setAttribute('aria-pressed',v);if(v)draw();canvas.focus()};$('dressing').onclick=()=>open(box.hidden);
-  addEventListener('keydown',e=>{if(e.code==='KeyC'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey)open(box.hidden)});draw();
-  return{draw,saved(){try{const v=JSON.parse(localStorage.getItem('sellsword-worn'));return v&&typeof v==='object'?v:null}catch{return null}}}}
+export function createWardrobePanel({wardrobe,gear,canvas,only}){const box=$('wardrobe'),D=wardrobe.data;let busy=0,look={}; // look: slots that show something other than what he wears
+  const own=s=>gear.worn[s]?gear.outfitOf(gear.worn[s]):D.outfits[D.bare].items[s]?D.bare:null,want=s=>s in look?look[s]:own(s);
+  const dressed=s=>wardrobe.wear(s,want(s));if(innerWidth<=640)$('mix').open=false;
+  const save=()=>{try{localStorage.setItem('sellsword-look',JSON.stringify(look))}catch{}},plain=()=>!Object.keys(look).length;
+  const full=(id,o)=>wardrobe.slots.every(s=>s in look&&(look[s]||null)===(o.items[s]?id:D.outfits[D.bare].items[s]?D.bare:null));
+  const draw=()=>{$('outfits').innerHTML=`<button type="button" data-o="" aria-pressed="${plain()}">As worn</button>`+Object.entries(D.outfits).map(([id,o])=>`<button type="button" data-o="${id}" aria-pressed="${full(id,o)}">${o.name}</button>`).join('');
+    $('pieces').innerHTML=wardrobe.slots.map(s=>`<label>${D.slots[s]}<select data-s="${s}"><option value="worn"${s in look?'':' selected'}>As worn: ${wardrobe.name(s,own(s)).toLowerCase()}</option>${wardrobe.choices(s).map(id=>`<option value="${id||''}"${s in look&&(look[s]||null)===id?' selected':''}>${wardrobe.name(s,id)}</option>`).join('')}</select></label>`).join('');$('fitting').textContent=busy?'Fetching…':''};
+  // if a file does not load, he keeps what he had on
+  const go=async(next,f)=>{const was=look;look=next;busy++;draw();try{await f();save()}catch(e){console.warn(e);look=was;busy--;draw();$('fitting').textContent='That outfit did not load. Try again.';return}busy--;draw()};
+  $('outfits').onclick=e=>{const id=e.target.dataset.o;if(id===undefined)return;const next=id?Object.fromEntries(wardrobe.slots.map(s=>[s,D.outfits[id].items[s]?id:D.outfits[D.bare].items[s]?D.bare:null])):{};go(next,()=>id?wardrobe.dress(id):Promise.all(wardrobe.slots.map(dressed))).then(()=>canvas.focus())};
+  $('pieces').onchange=e=>{const s=e.target.dataset.s,v=e.target.value,next={...look};if(v==='worn')delete next[s];else next[s]=v||null;go(next,()=>dressed(s)).then(()=>canvas.focus())};
+  const open=v=>{if(v)only('wardrobe');box.hidden=!v;$('dressing').setAttribute('aria-pressed',v);if(v)draw()};$('dressing').onclick=()=>{open(box.hidden);canvas.focus()};
+  addEventListener('keydown',e=>{if(e.code==='KeyC'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){open(box.hidden);canvas.focus()}});
+  try{const v=JSON.parse(localStorage.getItem('sellsword-look'));if(v&&typeof v==='object')for(const s of wardrobe.slots)if(s in v&&wardrobe.choices(s).includes(v[s]))look[s]=v[s]}catch{}draw();
+  return{draw,open,
+    // his gear changed in this slot: show it, unless another look is chosen there
+    follow(s){draw();return dressed(s).catch(e=>console.warn(e))},all:()=>Promise.all(wardrobe.slots.map(s=>dressed(s).catch(e=>console.warn(e)))).then(draw)}}
+// The bag: what he wears, what he carries, and what each thing would change.
+export function createBag({gear,life,skills,outfits,bus,canvas,only,cam,pos}){const box=$('bag'),names=outfits.slots;let sel=null,shown=false;
+  const esc=t=>String(t).replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`),tag=i=>`<span class="r-${i.rarity}">${esc(gear.nameOf(i))}</span>`;
+  const label=()=>{$('bagged').textContent=gear.fresh?`Bag (${gear.fresh})`:'Bag'};
+  // what changes if he puts this on instead of what he wears there
+  function compare(i){const a=gear.given(i),b=gear.worn[gear.slotOf(i)],c=b?gear.given(b):{},L=[];for(const k of Object.keys(gear.loot.stats)){const d=(a[k]||0)-(c[k]||0);if(d)L.push(`<li class="${d>0?'up':'dn'}">${gear.loot.stats[k].short} ${d>0?'+':'−'}${Math.abs(d)}${gear.loot.stats[k].unit}</li>`)}
+    if(b&&gear.powerOf(b))L.push(`<li class="dn">Loses: ${esc(gear.loot.powers[gear.powerOf(b)])}</li>`);return L.length?`<ul class="cmp">${L.join('')}</ul>`:'<p class="quiet">Changes nothing.</p>'}
+  function draw(){label();if(!shown)return;if(sel&&!gear.bag.includes(sel)&&!Object.values(gear.worn).includes(sel))sel=null;const on=sel&&Object.values(gear.worn).includes(sel),at=$('carried').scrollTop;
+    const row=(i,extra='')=>`<button type="button" class="item" data-i="${i.id}" aria-pressed="${i===sel}">${tag(i)}<small>${extra||names[gear.slotOf(i)]}</small></button>`;
+    $('worn').innerHTML=gear.slots.map(s=>gear.worn[s]?row(gear.worn[s]):`<div class="item none"><span>Nothing</span><small>${names[s]}</small></div>`).join('');
+    $('carried').innerHTML=gear.bag.length?[...gear.bag].reverse().map(i=>row(i)).join(''):'<p class="quiet">Empty. Enemies drop things, and the last of a pack always leaves something good.</p>';$('room').textContent=`${gear.bag.length} of ${gear.size}`;
+    const t=Object.entries(gear.sums).filter(([,v])=>v).map(([k,v])=>`${gear.loot.stats[k].short} ${v>0?'+':'−'}${Math.abs(v)}${gear.loot.stats[k].unit}`);$('sums').innerHTML=(t.length?esc(t.join(', ')):'No bonuses yet')+gear.powers.map(p=>`<br><span class="r-unique">${esc(gear.loot.powers[p])}</span>`).join('');
+    $('card').hidden=!sel;if(sel)$('card').innerHTML=`<h3>${tag(sel)}</h3>${gear.nameOf(sel)===gear.baseName(sel)?'':`<p class="quiet">${gear.baseName(sel)}</p>`}<ul>${gear.linesOf(sel).map(l=>`<li>${esc(l)}</li>`).join('')||'<li class="quiet">No bonuses</li>'}</ul>${on||!gear.worn[gear.slotOf(sel)]||!gear.linesOf(gear.worn[gear.slotOf(sel)]).length?'':`<p class="quiet">Instead of ${tag(gear.worn[gear.slotOf(sel)])}:</p>${compare(sel)}`}<div>${on?`<button type="button" data-do="off"${gear.bag.length>=gear.size?' disabled':''}>Take off</button>`:'<button type="button" data-do="wear">Wear</button><button type="button" data-do="drop">Throw away</button>'}</div>`;
+    $('carried').scrollTop=at;if(sel&&!on)$('carried').querySelector(`[data-i="${sel.id}"]`)?.scrollIntoView({block:'nearest'})}
+  const find=n=>[...gear.bag,...Object.values(gear.worn)].find(i=>i?.id===+n);
+  let picked=null; // by the click before: the second one of a double click wears it, whatever the list has moved under the cursor
+  box.addEventListener('click',e=>{if(e.detail===2&&picked&&gear.bag.includes(picked)){gear.wear(picked);picked=null;draw();canvas.focus();return}picked=null;const b=e.target.closest('button');if(!b||b.id==='unbag')return;const d=b.dataset.do;if(b.dataset.i)sel=picked=find(b.dataset.i);else if(d==='wear')gear.wear(sel);else if(d==='off')gear.takeOff(gear.slotOf(sel));else if(d==='drop')gear.discard(sel);draw();
+    if(e.detail)canvas.focus();else(d?$('card').querySelector('button'):box.querySelector(`[data-i="${b.dataset.i}"]`))?.focus()});
+  const open=v=>{if(v)only('bag');shown=v;box.hidden=!v;document.body.classList.toggle('bagged',v);$('bagged').setAttribute('aria-pressed',v);gear.seen();draw()};$('bagged').onclick=()=>{open(!shown);canvas.focus()};$('unbag').onclick=()=>{open(false);canvas.focus()};
+  addEventListener('keydown',e=>{if((e.code==='KeyI'||(e.code==='Escape'&&shown))&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!$('mode').matches('[data-view]')){open(e.code==='KeyI'?!shown:false);canvas.focus()}});
+  bus.on('loot.take',e=>{const p=document.createElement('p');p.innerHTML=tag(e.item);$('got').append(p);while($('got').children.length>4)$('got').firstChild.remove();setTimeout(()=>p.remove(),3200);if(shown)gear.seen();draw()});
+  // names over things on the ground
+  const marks=[],v=new THREE.Vector3;label();
+  return{draw,open,update(){gear.drops.forEach((d,n)=>{const m=marks[n]??=$('lying').appendChild(document.createElement('span'));if(m.d!==d||m.full!==d.full){m.d=d;m.full=d.full;m.className='r-'+d.item.rarity;m.textContent=gear.nameOf(d.item)+(d.full?' (bag full)':'')}
+      const near=d.age>.4&&Math.hypot(d.pos.x-pos.x,d.pos.z-pos.z)<11;m.hidden=!near;if(near){v.copy(d.pos).setY(.55).project(cam);m.style.transform=`translate(${(v.x+1)/2*innerWidth}px,${(1-v.y)/2*innerHeight}px) translate(-50%,-100%)`}});for(let n=gear.drops.length;n<marks.length;n++)marks[n].hidden=true},hide(){for(const m of marks)m.hidden=true}}}
 // The speed sliders and the sound switch.
 export function createSwitches({W,rig,snd}){const canvas=W.renderer.domElement;
   // Jog and sprint speed: 100% is how the clips were made. Both are remembered in this browser. The shooting walk is fixed.

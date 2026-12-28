@@ -16,6 +16,9 @@ export function createReactions({bus,snd,dust,library}){
       death(e){lit?.();lit=null;from('sfx_fall',.8,e.pos,{wet:.7})},
       fall(e){from('body',.6,e.pos,{rate:.9,wet:.5});from('plate',.2,e.pos,{wet:.5});puff(e.pos,8,.6)},
       wear(e){from('cloth',.4,e.pos,{rate:.85,wet:.2});from('buckle',.12,e.pos,{at:.12});from('cloth',.3,e.pos,{at:.16})},
+      brace(e){from('plate',.22,e.pos,{rate:.8,wet:.4});puff(e.pos,5,.35)},
+      'gear.burst'(e){library.show('fx_fire_burst',e);from('sfx_fire_burst',.5,e.pos,{rate:1.2,wet:.6})},
+      'loot.take'(e){from('sfx_take',e.rarity==='plain'?.35:.5,e.pos,{wet:.3})},
       heal(e){from('sfx_drink',.5,e.pos,{wet:.15})},
       'flask.fill'(e){from('tick',.35,e.pos,{rate:.7})}},
     husk:{
@@ -50,6 +53,11 @@ export function createReactions({bus,snd,dust,library}){
   bus.on('skill.cancel',end);
   bus.on('skill.hit',e=>show('hit',e));
   bus.on('damage',e=>{const n='fx_hurt_'+e.type;if(library.names.includes(n))library.show(n,e)}); // a kind of damage may have its own look
+  // things on the ground keep their light until they are picked up
+  const lying=new Map;
+  bus.on('loot.drop',e=>{lying.get(e.drop)?.();lying.set(e.drop,library.show('fx_loot',e));if(!e.again)from(e.rarity==='unique'?'sfx_loot_unique':e.rarity==='rare'?'sfx_loot_rare':'sfx_loot',e.rarity==='plain'?.25:e.rarity==='magic'?.4:.65,e.pos,{at:.38,wet:.6})});
+  bus.on('loot.gone',e=>{lying.get(e.drop)?.();lying.delete(e.drop)});
+  bus.on('skill.split',e=>show('flight',e));
   bus.on('pack.clear',e=>from('sfx_pack',.5,e.pos,{wet:.9}));
   bus.on('level.clear',()=>snd.play('sfx_victory',.7,{wet:.8}));
   // damage and death belong to whoever suffers them, everything else to whoever does it

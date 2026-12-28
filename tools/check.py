@@ -70,6 +70,18 @@ for i,main,l,rest in re.findall(r"\{id:'(\w+)'.*?main:'(\w+)',skills:\[([^\]]*)\
     for x in re.findall(r"hands:'(\w+)'",rest):
         if x not in fxn: warn.append(f'styles: {i} asks for the effect {x}, not made yet')
 for n in sorted(set(keys)-used): warn.append(f'skills: {n} belongs to no style, so nobody can use it')
+# items: each is a piece he can wear, and every bonus and power is one the game knows
+LT=json.loads(rd('mechanics/items/loot.json')); OF=json.loads(rd('clothes/outfits.json'))['outfits']; st=rd('mechanics/stats.js'); pw=set(re.findall(r"'(\w+)'",re.search(r'POWERS=\[(.*?)\]',st).group(1))); known=set(re.findall(r"[vk]\('(\w+)'",st))
+for k,x in LT['bases'].items():
+    if x['slot'] not in OF.get(x['outfit'],{}).get('items',{}): bad.append(f'items: {k} should look like the {x["slot"]} of {x["outfit"]}, which does not exist')
+for k in LT['stats']:
+    if k not in known: bad.append(f'items: the bonus {k} does nothing, because mechanics/stats.js does not read it')
+for w,l in [(k,x['stats']) for k,x in [*LT['bases'].items(),*LT['uniques'].items()]]+[('an affix',{a['stat']:1}) for a in LT['affixes']]:
+    for k in l:
+        if k not in LT['stats']: bad.append(f'items: {w} gives {k}, which is not in "stats"')
+for k,x in LT['uniques'].items():
+    if x['base'] not in LT['bases']: bad.append(f'items: {k} is made from {x["base"]}, which is not in "bases"')
+    if x.get('power') and (x['power'] not in pw or x['power'] not in LT['powers']): bad.append(f'items: {k} has the power {x["power"]}, which nothing handles')
 # clothes: every item has its piece, on bones he has, and nothing is left over
 O=json.loads(rd('clothes/outfits.json')); parts={n['name'] for n in pl['nodes'] if 'mesh' in n}
 for i,o in O['outfits'].items():

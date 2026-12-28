@@ -14,4 +14,6 @@ export const HURT={safe:.9,stun:.26,push:3.1,lean:3.4};
 export const LIFE={max:100,flask:{heals:45,time:.7,charges:3,everyKills:8}};
 // What skills are paid with: the full amount, and how much comes back each second.
 export const MANA={max:50,regen:5};
+// What the special powers of unique items do. angle in radians, times in seconds, reach in metres.
+export const GEAR={fan:{angle:.17,share:.6},ambush:{time:1.5,deals:2},stand:{after:.8,takes:.5,deals:1.4},cinder:{reach:2.1,damage:14},free:{slower:2}};
 export const BODY=.36; // his radius

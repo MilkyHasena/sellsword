@@ -9,17 +9,17 @@
 
 ## Where the project stands today
 
-**Stages 0 to 5 are done.** The source is on GitHub, the code is split into the folders below, Fire Bolt runs from a single data file, and the level can be won or lost against seven packs of enemies. He has three outfits, and any piece can be swapped while playing. He can fight with the crossbow or with fire in both hands.
+**Stages 0 to 6 are done.** The source is on GitHub, the code is split into the folders below, Fire Bolt runs from a single data file, and the level can be won or lost against seven packs of enemies. He has three outfits, and any piece can be swapped while playing. He can fight with the crossbow or with fire in both hands. Enemies drop items that change his numbers, his looks and, for the unique ones, the rules.
 
 | Area | Today | Next |
 |---|---|---|
 | Character | Own folder, 93 bones, 23 clips | Lighter hair, to save triangles |
-| Clothes | Six slots, three outfits, swapped in the game | Item stats in stage 6 |
+| Clothes | Six slots, three outfits, swapped in the game | More outfits when wanted |
 | Weapons | Two fighting styles in `weapons/data/`, crossbow shape still part of the body | More styles when wanted |
 | Enemies | One folder each, under 15,000 triangles, 21 bodies for packs | More kinds in stage 7 |
 | Environment | 38 pieces plus a placement plan | A second level in stage 7 |
 | Effects and sound | React to events, and skills ask for them by name | A test page |
-| Mechanics | Health, flask, mana, damage types, one skill as a data file | Item stats in stage 6 |
+| Mechanics | Health, flask, mana, damage types, three skills and all items as data files | More skills in stage 7 |
 
 ## The eight workshops
 
@@ -158,7 +158,7 @@ all of them -> game
 | **3. Fight basics** (done) | Health, death and restart, damage types, 10 to 20 light enemies at once | A fight can be won and lost |
 | **4. Clothes** (done) | Split the body from the outfit, then make a second outfit | Outfits swap while playing |
 | **5. Weapon types** (done) | A second fighting style with its own clips | Swapping changes how he moves and attacks |
-| **6. Loot** | Drops, inventory, stats on items | An item changes how you play |
+| **6. Loot** (done) | Drops, inventory, stats on items | An item changes how you play |
 | **7. Content** | More skills, enemies and a second level | Now several workshops can run side by side |
 
 Stages 1 and 2 matter most. After them, adding things is easy. Skip them, and every new feature gets slower to build.

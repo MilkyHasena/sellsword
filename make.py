@@ -59,7 +59,7 @@ def sizes():
 def serve():
     import http.server; H=http.server.SimpleHTTPRequestHandler; H.extensions_map.update({'.js':'text/javascript','.glb':'model/gltf-binary'})
     print('http://localhost:8000  (Ctrl+C to stop)'); http.server.ThreadingHTTPServer(('127.0.0.1',8000),H).serve_forever()
-ALL=['golden','feel','metric','cloth','walkall','input','audio-rates','fight','spider-fight','dodge','gaits','level','controls','skill','style','run','clothes']
+ALL=['golden','feel','metric','cloth','walkall','input','audio-rates','fight','spider-fight','dodge','gaits','level','controls','skill','style','loot','run','clothes']
 def test():
     os.makedirs('tools/tests/out',exist_ok=True)
     for t in sys.argv[2:] or ALL: print('---',t,flush=True); subprocess.run(['node',f'tools/tests/{t}.cjs'],check=True)
@@ -72,7 +72,7 @@ def page_files():
         for b,_,n in os.walk(d):
             p=b.replace(os.sep,'/').split('/')
             if 'source' in p or 'kit' in p or 'out' in p: continue
-            f+=[b.replace(os.sep,'/')+'/'+x for x in sorted(n) if x.endswith(('.js','.glb','.jpg')) or 'LICENSE' in x or x=='sockets.json' or (p[-1]=='skills' and x.endswith('.json')) or x=='outfits.json']
+            f+=[b.replace(os.sep,'/')+'/'+x for x in sorted(n) if x.endswith(('.js','.glb','.jpg')) or 'LICENSE' in x or x=='sockets.json' or (p[-1]=='skills' and x.endswith('.json')) or x in('outfits.json','loot.json')]
     return f
 def pack():
     shutil.rmtree('dist',ignore_errors=True)

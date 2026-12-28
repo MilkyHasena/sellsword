@@ -67,6 +67,11 @@ export function synth(seed=7){
   B.sfx_ember=many(4,()=>{const o=len(.32);mix(o,filt(noise(.24,hit(.010,.050)),'bp',U(900,1250),.7),1.4);mix(o,tone(.16,U(250,290),95,.05,.03),.45);mix(o,grains(.28,18,1500,4600,.0005,.002,t=>.6*Math.exp(-t/.10)),.8,.02);return norm(o,.6)});
   B.sfx_ember_hit=many(3,()=>{const o=len(.4);mix(o,filt(noise(.2,hit(.002,.035)),'lp',850),1.6);mix(o,tone(.18,U(150,175),62,.05,.02),.6);mix(o,grains(.36,30,1200,4800,.0006,.0025,t=>.7*Math.exp(-t/.12)),.9,.01);return norm(o,.65)});
   B.sfx_flame_wave=many(3,()=>{const o=len(1.1);mix(o,filt(noise(.9,t=>bell(.62,.9)(Math.min(t,.62))+.12*Math.exp(-t/.3)),'bp',U(520,640),.5),1.9);mix(o,filt(noise(.7,hit(.05,.17)),'lp',360),2.0);mix(o,tone(.6,U(120,135),44,.22,.04),.7);mix(o,grains(1,80,1000,4600,.0007,.003,t=>.8*Math.exp(-t/.34)),.9,.06);return norm(o,.88)});
+  // something falls to the ground: a cloth thump with a clear note, brighter the rarer it is; and picking it up
+  B.sfx_loot=many(2,()=>{const o=len(.9);mix(o,filt(noise(.12,hit(.002,.025)),'lp',600),1.2);mix(o,bell_(587.3,.8,.22),.28,.02);return norm(o,.6)});
+  B.sfx_loot_rare=many(1,()=>{const o=len(1.6);mix(o,filt(noise(.12,hit(.002,.025)),'lp',600),1);mix(o,bell_(587.3,1.4,.40),.40,.02);mix(o,bell_(880,1.3,.36),.34,.12);return norm(o,.65)});
+  B.sfx_loot_unique=many(1,()=>{const o=len(2.6);mix(o,filt(noise(.16,hit(.002,.035)),'lp',500),1.2);mix(o,bell_(293.7,2.4,.75),.5,.02);mix(o,bell_(440,2.2,.65),.4,.14);mix(o,bell_(740,2.0,.60),.36,.27);return norm(o,.7)});
+  B.sfx_take=many(2,()=>{const o=len(.35);mix(o,filt(noise(.2,hit(.02,.05)),'bp',1100,.7),1.3);mix(o,grains(.25,12,2200,5200,.0006,.002,t=>.5*Math.exp(-t/.07)),.8,.03);return norm(o,.55)});
   B.sfx_pack=many(1,()=>{const o=len(2);mix(o,bell_(146.8,1.9,.7),.8);mix(o,bell_(220,1.7,.55),.45,.09);return norm(o,.5)});
   B.sfx_victory=many(1,()=>{const o=len(4.5);[[146.8,0],[220,.28],[293.7,.56],[370,.84]].forEach(([f,t],i)=>mix(o,bell_(f,3.4,1.15),.8-.1*i,t));return norm(o,.65)});
   return B}

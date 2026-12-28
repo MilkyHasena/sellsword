@@ -10,8 +10,10 @@ The rules and numbers of play.
 | `systems/life.js` | Health, the healing flask, and the moment he falls |
 | `systems/skills.js` | Runs the skills: cost, cooldown, release, splash |
 | `skills/` | **One data file per skill.** See its README |
-| `items/` | Empty until stage 6 of the plan |
+| `items/` | **What enemies drop and what it does.** See its README |
+| `systems/gear.js` | Dropping, picking up, wearing and saving items |
+| `stats.js` | What his gear adds up to. Everything else reads the bonuses from here |
 
 It draws nothing and plays nothing. It moves the rig and announces events.
 
-**Test:** `python make.py test feel gaits dodge skill`, and `run` for the whole fight.
+**Test:** `python make.py test feel gaits dodge skill style loot`, and `run` for the whole fight.

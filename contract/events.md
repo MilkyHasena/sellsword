@@ -20,6 +20,10 @@ One part of the game announces what happened. Others react. The code is `contrac
 | `damage` | mechanics for the player, each enemy for itself | `by to pos dir`, `dead`, `height` | Someone was hurt |
 | `death` | enemies, mechanics for the player | `by to pos`, `who` for an enemy | It is finished |
 | `heal` `flask.fill` | mechanics | `to pos` | He drank, or enough kills filled one use of the flask |
+| `loot.drop` | mechanics | `pos drop rarity again` | Something lies on the ground. `drop` is its number, `again` means it only has to be shown again |
+| `loot.gone` | mechanics | `pos drop` | It no longer lies there |
+| `loot.take` | mechanics | `by pos item rarity` | He picked it up |
+| `brace` `gear.burst` | player, mechanics | `by pos`, `dir what` for the burst | A power of a unique item: he stands firm, or his dodge left fire |
 | `wear` | clothes | `by pos item`, `slot` for a single piece | He put something on |
 | `pack.clear` | enemies | `pack pos` | The last one of a pack is gone |
 | `level.clear` | enemies | `time` | Every pack is gone |
@@ -27,6 +31,7 @@ One part of the game announces what happened. Others react. The code is `contrac
 
 | `skill.start` | mechanics | `by skill cast pos at time` | A skill begins. `at(out)` gives the hand's place, `time` is how long until the release |
 | `skill.release` | mechanics | `by skill cast pos dir shot` | It leaves the hand. `shot` is the flying thing: follow its `p` while its `l` is above 0. A skill with an `area` has none |
+| `skill.split` | mechanics | `by skill cast pos dir shot` | One more shot of the same throw |
 | `skill.cancel` | mechanics | `by skill cast pos` | Broken off before the release, by a dodge or a blow |
 | `skill.hit` | mechanics | `by skill pos dir what` | It struck `flesh`, `stone`, or ran out in the `air` |
 

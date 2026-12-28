@@ -1,0 +1,70 @@
+{
+  "bag": 24,
+  "drop": { "husk": 0.18, "spider": 0.22 },
+  "rarity": {
+    "plain":  { "weight": 45, "gift": 0,  "affixes": 0 },
+    "magic":  { "weight": 36, "gift": 50, "affixes": 1 },
+    "rare":   { "weight": 15, "gift": 35, "affixes": 3 },
+    "unique": { "weight": 4,  "gift": 15, "affixes": 0 }
+  },
+  "stats": {
+    "health":   { "text": "+# health", "short": "Health", "unit": "" },
+    "armour":   { "text": "#% less damage taken", "short": "Protection", "unit": "%" },
+    "speed":    { "text": "#% faster jog and sprint", "short": "Speed", "unit": "%" },
+    "physical": { "text": "#% more crossbow damage", "short": "Crossbow", "unit": "%" },
+    "fire":     { "text": "#% more fire damage", "short": "Fire", "unit": "%" },
+    "haste":    { "text": "#% faster attacks", "short": "Attack speed", "unit": "%" },
+    "mana":     { "text": "+# mana", "short": "Mana", "unit": "" },
+    "regen":    { "text": "Mana returns #% faster", "short": "Mana return", "unit": "%" },
+    "flask":    { "text": "Flask heals #% more", "short": "Flask", "unit": "%" },
+    "lifekill": { "text": "+# health for each kill", "short": "Health per kill", "unit": "" },
+    "manakill": { "text": "+# mana for each kill", "short": "Mana per kill", "unit": "" }
+  },
+  "powers": {
+    "fan":    "Shots and embers split in three. Each does 60% damage",
+    "cinder": "Dodging leaves a burst of fire where he stood",
+    "ambush": "The first attack after a dodge does double damage",
+    "stand":  "Stand still for a moment: half damage taken, 40% more dealt",
+    "free":   "Fire Bolt and Flame Wave cost no mana, but take twice as long to be ready"
+  },
+  "bases": {
+    "coat":        { "outfit": "sellsword", "slot": "chest", "stats": { "speed": 4 } },
+    "bracers":     { "outfit": "sellsword", "slot": "hands", "stats": { "haste": 5 } },
+    "trousers":    { "outfit": "sellsword", "slot": "legs",  "stats": { "speed": 3 } },
+    "boots":       { "outfit": "sellsword", "slot": "feet",  "stats": { "speed": 5 } },
+    "scarf":       { "outfit": "sellsword", "slot": "back",  "stats": { "physical": 8 } },
+    "helm":        { "outfit": "warden", "slot": "head",  "stats": { "armour": 5 } },
+    "breastplate": { "outfit": "warden", "slot": "chest", "stats": { "armour": 12, "speed": -4 } },
+    "gauntlets":   { "outfit": "warden", "slot": "hands", "stats": { "armour": 5 } },
+    "hose":        { "outfit": "warden", "slot": "legs",  "stats": { "health": 12 } },
+    "greaves":     { "outfit": "warden", "slot": "feet",  "stats": { "armour": 5 } },
+    "cape":        { "outfit": "warden", "slot": "back",  "stats": { "fire": 10 } },
+    "shirt":       { "outfit": "linen", "slot": "chest", "stats": { "mana": 12, "regen": 20 } },
+    "breeches":    { "outfit": "linen", "slot": "legs",  "stats": { "regen": 20 } }
+  },
+  "start": ["coat", "bracers", "trousers", "boots", "scarf"],
+  "affixes": [
+    { "stat": "health",   "min": 8,  "max": 22, "name": "Stout" },
+    { "stat": "armour",   "min": 2,  "max": 6,  "name": "Guarded" },
+    { "stat": "speed",    "min": 3,  "max": 6,  "name": "Fleet",    "slots": ["legs", "feet"] },
+    { "stat": "physical", "min": 8,  "max": 18, "name": "Keen",     "slots": ["head", "chest", "hands", "back"] },
+    { "stat": "fire",     "min": 8,  "max": 18, "name": "Burning",  "slots": ["head", "chest", "hands", "back"] },
+    { "stat": "haste",    "min": 4,  "max": 9,  "name": "Quick",    "slots": ["head", "hands"] },
+    { "stat": "mana",     "min": 6,  "max": 14, "name": "Deep" },
+    { "stat": "regen",    "min": 15, "max": 35, "name": "Clear" },
+    { "stat": "flask",    "min": 15, "max": 30, "name": "Healing",  "slots": ["chest", "legs", "back"] },
+    { "stat": "lifekill", "min": 1,  "max": 3,  "name": "Hungry",   "slots": ["head", "hands", "feet"] }
+  ],
+  "words": [
+    ["Raven", "Ash", "Grave", "Iron", "Storm", "Thorn", "Wolf", "Dusk", "Bone", "Oath"],
+    ["Ward", "Hide", "Mark", "Shroud", "Vow", "Shell", "Song", "Weave", "Keep", "Bane"]
+  ],
+  "uniques": {
+    "kindled_crown":  { "name": "The Kindled Crown", "base": "helm",      "stats": { "armour": 5, "fire": 10 },     "power": "free" },
+    "long_watch":     { "name": "The Long Watch",    "base": "breastplate", "stats": { "armour": 10, "health": 20, "speed": -6 }, "power": "stand" },
+    "threefold":      { "name": "Threefold Hands",   "base": "bracers",   "stats": { "haste": 6 },                  "power": "fan" },
+    "ambusher":       { "name": "Ambusher's Stride", "base": "trousers",  "stats": { "speed": 5 },                  "power": "ambush" },
+    "cinderstep":     { "name": "Cinderstep",        "base": "greaves",   "stats": { "armour": 4, "fire": 12 },     "power": "cinder" },
+    "red_harvest":    { "name": "The Red Harvest",   "base": "scarf",     "stats": { "lifekill": 5, "manakill": 8, "health": -15 } }
+  }
+}

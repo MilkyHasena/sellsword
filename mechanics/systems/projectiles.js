@@ -9,9 +9,9 @@ const slab=(p,d,w)=>{let a=0,b=1e9;for(const[o,v,lo,hi]of[[p.x,d.x,w[0],w[2]],[p
 export const blocked=(p,d,m)=>TALL.some(([x,z,r])=>cut(p,d,x,z,r,m)!==null)||WALLS.some(w=>{const t=slab(p,d,w);return t!==null&&t<m});
 export class Projectiles{
   // strike(shot, enemy or 'stone', enemies) decides what a hit does; fade(shot) is called when one flies out of time
-  constructor(bus,{count=6,strike,fade}={}){this.bus=bus;this.strike=strike||this.plain;this.fade=fade;this.list=Array.from({length:count},()=>({l:0,p:new V,d:new V,s:0,y:0,k:CROSSBOW}))} // l: time left, p: place, d: direction, s: distance flown, y: slope, k: speed, life and radius
-  fire(from,dir,slope=0,k={speed:CROSSBOW.speed,life:CROSSBOW.life,radius:CROSSBOW.hitRadius}){const b=this.list.reduce((a,b)=>b.l<a.l?b:a);b.k=k;b.l=k.life;b.s=0;b.p.copy(from);b.d.copy(dir);b.y=slope;return b}
-  plain(b,hit){if(hit!=='stone'){hit.hurt(b.d,CROSSBOW.damage.amount,CROSSBOW.damage.type);this.bus.emit('shot.hit',{by:'shot',what:'flesh',pos:b.p,dir:b.d})}else this.bus.emit('shot.hit',{by:'shot',what:'stone',pos:b.p,dir:b.d})}
+  constructor(bus,{count=6,strike,fade}={}){this.bus=bus;this.strike=strike||this.plain;this.fade=fade;this.list=Array.from({length:count},()=>({l:0,p:new V,d:new V,s:0,y:0,power:1,k:CROSSBOW}))} // l: time left, p: place, d: direction, s: distance flown, y: slope, k: speed, life and radius
+  fire(from,dir,slope=0,k={speed:CROSSBOW.speed,life:CROSSBOW.life,radius:CROSSBOW.hitRadius},power=1){const b=this.list.reduce((a,b)=>b.l<a.l?b:a);b.k=k;b.l=k.life;b.s=0;b.p.copy(from);b.d.copy(dir);b.y=slope;b.power=power;return b}
+  plain(b,hit){if(hit!=='stone'){hit.hurt(b.d,CROSSBOW.damage.amount*b.power,CROSSBOW.damage.type);this.bus.emit('shot.hit',{by:'shot',what:'flesh',pos:b.p,dir:b.d})}else this.bus.emit('shot.hit',{by:'shot',what:'stone',pos:b.p,dir:b.d})}
   clear(){for(const b of this.list)b.l=0}
   update(dt,foes){for(const b of this.list){if(b.l<=0)continue;b.l-=dt;const m=b.k.speed*dt;let hit=null,at=m;
       for(const foe of foes)if(foe.alive){const t=cut(b.p,b.d,foe.pos.x,foe.pos.z,b.k.radius,m);if(t!==null&&t<=at){hit=foe;at=t}}
