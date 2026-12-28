@@ -22,7 +22,7 @@ The rules that make the workshops fit together. Changing anything here is a deci
 | `environment/` | contract |
 | `enemies/` | contract, environment |
 | `fx/` | contract, environment |
-| `mechanics/` | contract, environment, weapons, `character/export/gaits.js` |
+| `mechanics/` | contract, environment, weapons, and `gaits.js` and `clips.js` from `character/export/` |
 | `game/` | everything |
 
 `fx/` is never imported by the others. They announce events and `fx/` reacts.

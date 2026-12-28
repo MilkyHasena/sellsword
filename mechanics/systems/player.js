@@ -10,10 +10,16 @@ const V=THREE.Vector3,RD=ROLL.length,CLIP=ROLL.clip,PROFILE=ROLL.profile;
 export function createPlayer({W,input,rig,enemies,marker}){
   const{cam,bus}=W,{keys,mouse,MOVE}=input,shots=new Projectiles(bus),say=(name,more)=>bus.emit(name,{by:'player',pos,...more});
   const ray=new THREE.Raycaster(),ground=new THREE.Plane(new V(0,1,0),0),aim=new V(2,0,2);
-  let trigger=null,aimed=0,shotAsk=0,reload=0,kick=0,stun=0,safe=0,wounds=0,lock=null;const muzzle=new V,sdir=new V,fp=new V,seg=new V;
+  let trigger=null,aimed=0,shotAsk=0,reload=0,kick=0,stun=0,safe=0,wounds=0,lock=null,act=null;const muzzle=new V,sdir=new V,fp=new V,seg=new V;
   // Is the cursor on the husk? Measured against its whole height, so you aim at the body and not at the floor behind it.
-  function over(){let r=null,b=1;for(const f of enemies.list){if(!f.alive)continue;const w=f.girth;fp.copy(f.pos);seg.copy(fp);seg.y=f.top;fp.y=f.low;const d=Math.sqrt(ray.ray.distanceSqToSegment(fp,seg))/w;if(d<b){b=d;r=f}}return r}
-  function shoot(dt){shotAsk-=dt;reload-=dt;kick*=1-damp(11,dt);if(trigger!==null)shotAsk=Math.max(shotAsk,.05);aimed=shotAsk>0?Math.max(aimed,.3):aimed-dt;if(shotAsk<=0||reload>0||roll||rollW>.35||stun>0||W.view||rig.run>.55)return;if(Math.abs(wrap(aimYaw-yaw-torso))>.45)return; // wait until he has turned to face it
+  function over(near=1){let r=null,b=near;for(const f of enemies.list){if(!f.alive)continue;const w=f.girth;fp.copy(f.pos);seg.copy(fp);seg.y=f.top;fp.y=f.low;const d=Math.sqrt(Math.max(0,ray.ray.distanceSqToSegment(fp,seg)))/w;if(d<b){b=d;r=f}}return r}
+  // which way something thrown from here must go to reach the cursor, and how steeply. A cursor close to an enemy counts as on it.
+  function aimFrom(p,near=2.4){const lock=over(near),to=lock?lock.pos:aim,dir=new V(to.x-p.x,0,to.z-p.z),run=dir.length();if(run<.9)dir.set(Math.sin(aimYaw),0,Math.cos(aimYaw));dir.normalize();return{dir,slope:lock?clamp(((lock.aimY??1.1)-p.y)/Math.max(.6,run-.3),-1.2,.6):0}}
+  // What his arms are busy with, such as casting. act() starts one and says whether he could; dodging or being hit breaks it off.
+  const stopAct=()=>{if(!act)return;const a=act;act=null;rig.over=null;if(!a.done)a.cancel?.()};
+  function busy(dt){act.t+=dt;const c=act.clip;if(!act.done&&act.t>=c.release){act.done=true;act.release()}if(act&&act.t>=c.length){act=null;rig.over=null}}
+  function pose(){const c=act.clip,t=act.t;rig.over={clip:c.clip,time:t,k:clamp(Math.min(t/.07,(c.length-t)/.15),0,1)};const w=c.twist;for(let i=1;i<w.length;i++)if(t<=w[i][0]){const u=(t-w[i-1][0])/(w[i][0]-w[i-1][0]);return w[i-1][1]+(w[i][1]-w[i-1][1])*u*u*(3-2*u)}return 0}
+  function shoot(dt){shotAsk-=dt;reload-=dt;kick*=1-damp(11,dt);if(trigger!==null)shotAsk=Math.max(shotAsk,.05);aimed=shotAsk>0?Math.max(aimed,.3):aimed-dt;if(shotAsk<=0||reload>0||roll||rollW>.35||stun>0||W.view||rig.run>.55||act)return;if(Math.abs(wrap(aimYaw-yaw-torso))>.45)return; // wait until he has turned to face it
     shotAsk=0;aimed=CROSSBOW.hold;reload=CROSSBOW.reload;kick=CROSSBOW.kick;rig.b.weapon.getWorldPosition(muzzle);sdir.set(aim.x-muzzle.x,0,aim.z-muzzle.z);if(sdir.length()<.9)sdir.set(Math.sin(aimYaw),0,Math.cos(aimYaw));sdir.normalize();muzzle.addScaledVector(sdir,CROSSBOW.reach);const run=Math.hypot(aim.x-muzzle.x,aim.z-muzzle.z);shots.fire(muzzle,sdir,lock?.aimY!==undefined?clamp((lock.aimY-muzzle.y)/Math.max(.6,run-.3),-1.2,.6):0);say('attack.start',{pos:muzzle,dir:sdir})}
   function fight(dt){safe-=dt;stun-=dt;shoot(dt);shots.update(dt,enemies.list);enemies.update(dt,pos,!!roll&&roll.t<RD*ROLL.safe)}
   const pos=new V(0,0,1.2),vel=new V(),lv=new V(),wish=new V(),CR=new V(1,0,-1).normalize(),CD=new V(1,0,1).normalize();
@@ -30,8 +36,9 @@ export function createPlayer({W,input,rig,enemies,marker}){
     let ix=0,iy=0;for(const k of keys)if(MOVE[k]){ix+=MOVE[k][0];iy+=MOVE[k][1]}if(input.stick){ix+=input.stick.x;iy+=input.stick.y}
     wish.set(0,0,0).addScaledVector(CR,ix).addScaledVector(CD,iy);if(stun>0)wish.set(0,0,0);const wl=wish.length();if(wl>1)wish.divideScalar(wl);
     want-=dt;cool-=dt;
-    if(want>0&&!roll&&cool<=0&&stun<.10){want=0;const d=wish.lengthSq()>.02?wish.clone().normalize():new V(Math.sin(yaw),0,Math.cos(yaw));carry=vel.length();roll={t:0,yaw:Math.atan2(d.x,d.z),d,s:0,far:FEEL.roll*(1+.2*spr)};rig.plant();say('dodge.start')}
+    if(want>0&&!roll&&cool<=0&&stun<.10){want=0;stopAct();const d=wish.lengthSq()>.02?wish.clone().normalize():new V(Math.sin(yaw),0,Math.cos(yaw));carry=vel.length();roll={t:0,yaw:Math.atan2(d.x,d.z),d,s:0,far:FEEL.roll*(1+.2*spr)};rig.plant();say('dodge.start')}
     // Shooting slows him to a walk that faces the aim. Otherwise he jogs, still facing the aim. Sprinting he turns into his run.
+    if(act?.move==='walk')aimed=Math.max(aimed,.12);const twist=act?pose():0;
     const firing=aimed>0,fast=!firing&&!roll&&wl>.02&&stun<=0&&(keys.has('ShiftLeft')||keys.has('ShiftRight')||!!input.stick?.run);spr+=((fast?1:0)-spr)*damp(fast?9:16,dt);
     const top=firing?2.05:fast||spr>.5?SPRINT.v*FEEL.sprint*.85:jog(0).v*FEEL.jog;
     if(roll){
@@ -56,17 +63,18 @@ export function createPlayer({W,input,rig,enemies,marker}){
     rollW+=((roll?1:0)-rollW)*damp(roll?30:13,dt);if(!roll)rollT=Math.min(CLIP-.001,rollT+dt*CLIP/RD);if(rollW<.004)rollW=0;
     lv.set(vel.x*Math.cos(yaw)-vel.z*Math.sin(yaw),0,vel.x*Math.sin(yaw)+vel.z*Math.cos(yaw));if(!roll&&mv>.05)phi=Math.atan2(lv.x,lv.z);carry*=1-damp(16,dt);
     rig.root.position.copy(pos);rig.root.rotation.y=yaw;rig.rolling=rollW>.3;
-    rig.settle=roll?clamp((roll.t/RD-.46)/.12,0,1):rig.settle<.01?0:(rig.settle||0)*(1-damp(3.5,dt));rig.locomotion(dt,roll?carry:mv,phi,rollT,rollW);rig.lean(lean,1-rollW);for(let n=4,h=dt/4;n--;){sinkV=(sinkV-sink*170*h)*Math.exp(-20*h);sink+=sinkV*h}jolt*=1-damp(9,dt);rig.sink=Math.max(0,sink)+FEEL.sink*(.5+.5*Math.cos(4*Math.PI*(rig.phase-.1)))*rig.move*(1-rollW)*Math.max(0,1-rig.run);rig.aim(torso,head,pitch-kick,1-rollW);rig.footLock(dt,yaw,roll?(roll.t<RD*.14?'push':roll.t>RD*.70?'land':false):rollW<.35||'land',(p,s)=>say('step',{pos:p,side:s,speed:mv}));if(mv>1.2)brisk=true;else if(brisk&&mv<.35){brisk=false;if(!roll)say('stop')}rig.cloth(dt,true);
-    marker.at(aim,lock);fight(dt)
+    rig.settle=roll?clamp((roll.t/RD-.46)/.12,0,1):rig.settle<.01?0:(rig.settle||0)*(1-damp(3.5,dt));rig.locomotion(dt,roll?carry:mv,phi,rollT,rollW);rig.lean(lean,1-rollW);for(let n=4,h=dt/4;n--;){sinkV=(sinkV-sink*170*h)*Math.exp(-20*h);sink+=sinkV*h}jolt*=1-damp(9,dt);rig.sink=Math.max(0,sink)+FEEL.sink*(.5+.5*Math.cos(4*Math.PI*(rig.phase-.1)))*rig.move*(1-rollW)*Math.max(0,1-rig.run);rig.aim(torso+twist,head,pitch-kick,1-rollW);rig.footLock(dt,yaw,roll?(roll.t<RD*.14?'push':roll.t>RD*.70?'land':false):rollW<.35||'land',(p,s)=>say('step',{pos:p,side:s,speed:mv}));if(mv>1.2)brisk=true;else if(brisk&&mv<.35){brisk=false;if(!roll)say('stop')}rig.cloth(dt,true);
+    marker.at(aim,lock);if(act)busy(dt);fight(dt)
   }
   const tmp=new V(),tv0=new V(),pv=new V(),lean=new V(),leanV=new V();let sink=0,sinkV=0,jolt=0,spin=0,phi=0,carry=0,brisk=false,spr=0,haste=1;
 
-  bus.on('attack.hit',e=>{if(e.to!=='player'||safe>0||W.view)return;safe=HURT.safe;stun=HURT.stun;wounds++;roll=null;want=0;vel.copy(e.dir).multiplyScalar(HURT.push);leanV.addScaledVector(e.dir,HURT.lean);jolt=.05;bus.emit('damage',{to:'player',by:e.by,pos,dir:e.dir})});
-  return{pos,vel,shots,update:play,
+  bus.on('attack.hit',e=>{if(e.to!=='player'||safe>0||W.view)return;safe=HURT.safe;stun=HURT.stun;wounds++;stopAct();roll=null;want=0;vel.copy(e.dir).multiplyScalar(HURT.push);leanV.addScaledVector(e.dir,HURT.lean);jolt=.05;bus.emit('damage',{to:'player',by:e.by,pos,dir:e.dir})});
+  return{pos,vel,shots,update:play,aimFrom,socket:(name,out)=>rig.socket(name,out),
+    act(a){if(act||roll||rollW>.35||stun>0||W.view)return false;act={...a,t:0,done:false};aimed=Math.max(aimed,.12);return true},
     dodge(){want=FEEL.buffer},shoot(){shotAsk=CROSSBOW.ask},
     press(id){trigger=id;shotAsk=CROSSBOW.ask},release(id){if(id===undefined||id===trigger)trigger=null},
     // standing still with nothing going on, for when the viewer opens or closes
-    reset(){trigger=null;shotAsk=0;stun=0;shots.clear();roll=null;rollW=0;vel.set(0,0,0);rig.reset()},
+    reset(){stopAct();trigger=null;shotAsk=0;stun=0;shots.clear();roll=null;rollW=0;vel.set(0,0,0);rig.reset()},
     face(a){yaw=a},straighten(){yaw=wrap(yaw)},
     get aim(){return aim},get wounds(){return wounds},get jolt(){return jolt},get rolling(){return!!roll},get spr(){return spr},get yaw(){return yaw},
-    get state(){return{spr,aimed,yaw,aimYaw,torso,head,roll,rollW,phi,turning,view:W.view}}}}
+    get state(){return{act,spr,aimed,yaw,aimYaw,torso,head,roll,rollW,phi,turning,view:W.view}}}}

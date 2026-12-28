@@ -55,6 +55,10 @@ export function synth(seed=7){
   B.tick=many(3,()=>{const o=len(.3);mix(o,filt(noise(.05,hit(.0002,.004)),'bp',U(2300,3200),1.4),2);mix(o,ring(.2,U(1500,2100),.018,[[1,.6],[1.62,.4]]),.6);mix(o,grains(.25,26,1500,4500,.0006,.002,t=>.5*Math.exp(-t/.08)),1,.02);return norm(o,.6)});
   // the yard's echo: a few slaps off the walls, then a short dark tail, different left and right
   B.echo=many(2,()=>{const s=1.5,o=filt(noise(s,t=>t<.018?0:.5*Math.exp(-t/.26)),'lp',2300);for(let k=0;k<7;k++)mix(o,filt(noise(.012,hit(.0005,.003)),'lp',3000),U(.8,2)*(k%2?-1:1),U(.016,.085));return norm(filt(o,'hp',160),.5)});
+  // fire magic: a drawn breath of flame, the throw, the burst
+  B.sfx_fire_gather=many(3,()=>{const s=.46,o=len(s),n=noise(s,()=>1);let lo=0,bd=0;for(let i=0;i<o.length;i++){const u=i/o.length,f=2*Math.sin(Math.PI*(240+1500*u*u)/SR);lo+=f*bd;const h=n[i]-lo-.7*bd;bd+=f*h;o[i]=bd*Math.pow(u,1.4)*(1-Math.pow(u,14))}mix(o,grains(s,50,1100,4200,.0006,.0025,t=>.2+t*1.8),.9);return norm(o,.55)});
+  B.sfx_fire_launch=many(3,()=>{const o=len(.6);mix(o,tone(.35,U(190,215),58,.09,.05),.9);mix(o,filt(noise(.5,hit(.012,.11)),'lp',900),1.5);mix(o,filt(noise(.45,hit(.02,.09)),'bp',U(1500,2000),.6),.7);mix(o,grains(.5,40,1200,4600,.0006,.0025,t=>.7*Math.exp(-t/.18)),.8,.04);return norm(o,.75)});
+  B.sfx_fire_burst=many(3,()=>{const o=len(1.3);mix(o,tone(.8,U(112,128),36,.20,.05),1.2);mix(o,filt(noise(.7,hit(.003,.12)),'lp',520),2.2);mix(o,filt(noise(.5,hit(.002,.06)),'bp',U(1100,1500),.6),.8);mix(o,filt(noise(1.1,t=>.35*Math.exp(-t/.35)),'bp',700,.5),.8,.05);mix(o,grains(1.2,110,900,4800,.0007,.003,t=>.8*Math.exp(-t/.32)),1,.03);return norm(o,.92)});
   return B}
 
 export class Sound{

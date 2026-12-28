@@ -42,13 +42,30 @@ def roll(T=.86):
         for s in 'lr': a=list(q['feet'][s]); k=sm(.06,.24,t)*(1-sm(.62,.76,t)); a[0]=a[0]+np.array([0,0,dz*k]); q['feet'][s]=tuple(a)
         return q
     return f,T
+# ---- casting: the left hand lets go of the stock, draws back while the fire gathers, throws, and settles. The crossbow drops to his side.
+# Only the arms of this clip are used (rig.js lays them over whatever his legs are doing), so the body keeps the idle pose.
+CAST=(.66,.28) # length, and the moment the fire leaves the hand: the same numbers are in character/export/clips.js
+def cast():
+    T,rel=CAST; k0=dict(p=(.27,-.10,-.20),f=(-.10,-.80,.35),n=(-.55,.0,.85),e=(.75,.75,-.35),o=.35); A=[
+      (0,k0),(.10,dict(p=(.34,.02,.02),f=(-.10,-.55,.80),n=(-.55,-.35,.55),e=(.85,.70,-.25),o=.8)),
+      (rel-.06,dict(p=(.33,.11,.20),f=(-.05,-.35,.95),n=(-.35,-.80,.30),e=(.95,.55,-.15),o=1.)),
+      (rel+.03,dict(p=(.10,-.60,.27),f=(.05,-.30,.95),n=(-.05,-1.,-.15),e=(.70,.35,-.55),o=1.)),
+      (rel+.13,dict(p=(.10,-.61,.23),f=(.05,-.42,.90),n=(-.05,-1.,-.30),e=(.70,.35,-.55),o=1.)),
+      (T,dict(p=(.20,-.34,-.14),f=(-.20,-.90,.10),n=(-.45,-.25,.70),e=(.65,.45,-.70),o=.4))]
+    OPEN=dict(index=(6,12,10),middle=(10,14,10),ring=(14,18,12),pinky=(16,20,14),thumb=(-6,6,6)); SHUT=dict(CURL['l'])
+    def f(t):
+        x=t*T; i=max(0,min(len(A)-2,sum(1 for a in A if a[0]<=x)-1)); (a,p),(b,q_)=A[i],A[i+1]; k=min(1,max(0,(x-a)/(b-a))); k=k**2.0 if i==2 else k*k*(3-2*k)
+        g={n:np.array(p[n],float)*(1-k)+np.array(q_[n],float)*k for n in p}; q=idle(0); C=q['cD']; c=chestpos(q['pp'],q['pD'],C); lo=sm(0,.12,x)*(1-sm(T-.20,T,x))
+        q['lh']=(c+C@g['p'],C@g['f'],C@g['n']); q['el']=g['e']; o=float(g['o']); q['lcurl']={n:tuple(s*(1-o)+w*o for s,w in zip(SHUT[n],OPEN[n])) for n in SHUT}
+        q['w']=(q['w'][0]+np.array([-.075,.13,-.12])*lo,wep(None,(.22*lo,-1,-.075-.52*lo),-8*lo)); q['er']=np.array([-.62,.55*lo+.25*(1-lo),-.9]); q['cl']={'l':(1+6*o,8+10*sm(rel-.06,rel+.03,x)*(1-sm(rel+.13,T,x))),'r':(1,-4)}; return q
+    return f,T
 def clips():
     C={'Idle':(idle,4.0,True)}
     for n,p in DIRS: f,T,v=walk(p); C['Walk_'+n]=(f,T,True)
     for n,p in DIRS: f,T,v=run(p); C['Jog_'+n]=(f,T,True)
     f,T,v=run(0,1); C['Sprint']=(f,T,True)
     for n,g in(('Turn_L90',1),('Turn_R90',-1)): f,T=turn(g); C[n]=(f,T,False)
-    f,T=roll(); C['Dodge_Roll']=(f,T,False); return C
+    f,T=roll(); C['Dodge_Roll']=(f,T,False); f,T=cast(); C['Cast_Fire']=(f,T,False); return C
 motion.clips=clips
 if __name__=='__main__':
     import rnd
@@ -57,7 +74,7 @@ if __name__=='__main__':
     n=int(sys.argv[2]); az=float(sys.argv[3]); el=float(sys.argv[4])
     from PIL import Image
     for a in want:
-        act=bpy.data.actions[a]; o.animation_data.action=act; e=act.frame_range[1]; loop=not a.startswith(('Turn','Dodge'))
+        act=bpy.data.actions[a]; o.animation_data.action=act; e=act.frame_range[1]; loop=not a.startswith(('Turn','Dodge','Cast'))
         for i in range(n): 
             t=e*i/(n if loop else n-1); bpy.context.scene.frame_set(int(t),subframe=t%1); fn=f'{S}/out/an_{a}_{i}.png'; rnd.shot(c,fn,(0,0,.88),6.4,az,el,85); sh.append(fn)
     W=n; H_=len(want); im=Image.new('RGB',(300*W,420*H_)); [im.paste(Image.open(f),(300*(i%W),420*(i//W))) for i,f in enumerate(sh)]; im.save(S+'/out/an.png')

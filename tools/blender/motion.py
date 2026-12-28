@@ -72,6 +72,10 @@ def fingers(P,s):
             b=f'{n}_0{i+1}_{s}'; d=nrmz(bones[b][2]-bones[b][1]); axis=nrmz(np.cross(d,p)) if n!='thumb' else nrmz(np.cross(d,p*.5-a*1.))
             acc=acc@rax(axis,x) if i else rax(axis,x); P.fk(b,P.D['hand_'+s]@acc)
 def solve(q):
+    old=CURL['l']; CURL['l']=q.get('lcurl',old) # a pose may open or close the left hand
+    try: return _solve(q)
+    finally: CURL['l']=old
+def _solve(q):
     """q: pelvis pos offset, pelvis D, chest D, head D, feet {l,r:(ankle pos,D foot,toe bend deg,knee pole)}, weapon pos/aimD, clav"""
     P=Pose(); P.fk('Root'); P.fk('pelvis',q['pD'],H['pelvis']+q['pp'])
     for b,t in(('spine_01',.28),('spine_02',.62),('spine_03',1.)): P.fk(b,slerp(q['pD'],q['cD'],t))

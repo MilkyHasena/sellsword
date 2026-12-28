@@ -8,12 +8,14 @@ export const DIRS=['F','FL','L','BL','B','BR','R','FR'];
 const mix=(a,b,k)=>a+(b-a)*k;
 const tv=new V,tv2=new V,tv3=new V,tv4=new V,tq=new Q,tq2=new Q,tq3=new Q;
 
+const ARMS=/^(clavicle|upperarm|lowerarm|hand|thumb|index|middle|ring|pinky)_.*quaternion$/;
 export class Rig{
   constructor(gltf){
     this.root=new THREE.Group();this.model=gltf.scene;this.root.add(this.model);
     this.b={};this.model.traverse(o=>{if(o.isBone)this.b[o.name]=o});
     this.mixer=new THREE.AnimationMixer(this.model);this.act={};
-    for(const c of gltf.animations){const a=this.mixer.clipAction(c);a.play();a.setEffectiveWeight(0);a.paused=false;this.act[c.name]=a}
+    for(const c of gltf.animations){if(c.name.startsWith('Cast_'))c.tracks=c.tracks.filter(t=>ARMS.test(t.name));const a=this.mixer.clipAction(c);a.play();a.setEffectiveWeight(0);a.paused=false;this.act[c.name]=a}
+    this.over=null; // {clip, time, k}: an arms-only clip laid over the rest, k from 0 to 1
     this.walk=DIRS.map(d=>this.act['Walk_'+d]);this.jogs=DIRS.map(d=>this.act['Jog_'+d]);this.run=0;this.stance=.61;this.jogK=1;this.sprintK=1;
     this.phase=0;this.move=0;this.idleT=0;this.twist=0;this.headTwist=0;this.pitch=0;this.drop=0;
     this.feet=['l','r'].map((s,i)=>({s,off:i*.5,th:this.b['thigh_'+s],ca:this.b['calf_'+s],ft:this.b['foot_'+s],ba:this.b['ball_'+s],corr:new V,yaw:0,lock:new V,lockYaw:0,held:false,step:-1,from:new V,fromYaw:0,land:0}));
@@ -21,7 +23,9 @@ export class Rig{
   }
   clear(){for(const k in this.act)this.act[k].setEffectiveWeight(0)}
   // Sample a weighted set of clips at explicit times; everything is phase driven, so the mixer never free-runs.
-  sample(list){this.clear();let s=0;for(const l of list)s+=l[2];for(const[a,t,w]of list){a.setEffectiveWeight(w/s);a.time=t}this.mixer.update(0);this.model.updateMatrixWorld(true)}
+  sample(list){this.clear();let s=0;for(const l of list)s+=l[2];for(const[a,t,w]of list){a.setEffectiveWeight(w/s);a.time=t}
+    const o=this.over;if(o&&o.k>.001){const a=this.act[o.clip];a.setEffectiveWeight(Math.min(o.k,.9998)/(1-Math.min(o.k,.9998)));a.time=Math.min(o.time,a.getClip().duration-1e-3)}
+    this.mixer.update(0);this.model.updateMatrixWorld(true)}
   locomotion(dt,speed,phi,rollT,rollW){
     const g=gait(phi),j=jog(phi),r=speed/g.v,w=clamp(r*1.7,0,1);this.move=w;
     // which gait he is in follows from how fast he is really going: 0 walk, 1 jog, 2 sprint
@@ -42,6 +46,8 @@ export class Rig{
   // Tilt the trunk along a world-space lean vector (length = angle in radians); the head stays closer to level.
   tilt(b,l,a){if(Math.abs(a)<1e-4)return;b.parent.getWorldQuaternion(tq);tq2.setFromAxisAngle(tv.set(l.z,0,-l.x).normalize(),a);tq3.copy(tq).invert().multiply(tq2).multiply(tq);b.quaternion.premultiply(tq3);b.updateMatrixWorld(true)}
   lean(l,w){const a=l.length()*w,b=this.b;this.tilt(b.spine_01,l,a*.6);this.tilt(b.spine_02,l,a*.4);this.tilt(b.neck_01,l,-a*.45)}
+  // where a socket from contract/sockets.json is right now
+  socket(name,out){const s=this.sockets[name],b=this.b[s.bone];return b.localToWorld(out.fromArray(s.offset||[0,0,0]))}
   reset(){this.fresh=true;for(const f of this.feet){f.held=false;f.step=-1;f.corr.set(0,0,0);f.yaw=0}}
   plant(){for(const f of this.feet){f.held=false;f.step=-1}}
   aim(torso,head,pitch,w){

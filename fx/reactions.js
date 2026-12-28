@@ -1,6 +1,6 @@
 // What each event looks and sounds like. This is the only place that connects events to effects and sounds.
 //   puff(x, z, how many, how strong, height) raises dust ; snd.from(sound, volume, place, options) plays at a place
-export function createReactions({bus,snd,dust}){
+export function createReactions({bus,snd,dust,library}){
   const puff=(p,n,s,y)=>dust.puff(p.x,p.z,n,s,y),from=(k,g,p,o)=>snd.from(k,g,p,o);
   const R={
     player:{
@@ -35,5 +35,13 @@ export function createReactions({bus,snd,dust}){
       'burn.start'(e){from('ash',.32,e.pos,{wet:.5})}},
     shot:{
       'shot.hit'(e){if(e.what==='stone'){dust.puff(e.pos.x-e.dir.x*.1,e.pos.z-e.dir.z*.1,5,.3,e.pos.y);from('tick',.34,e.pos,{wet:.9})}else from('strike',.6,e.pos,{wet:.4})}}};
+  // Skills name their own effects and sounds in their data file, one pair for each moment. A cast's effect ends when it is released or broken off.
+  const going=new Map,end=e=>{going.get(e.cast)?.();going.delete(e.cast)};
+  const show=(moment,e)=>{const m=e.skill.on[moment];if(!m)return;if(m.sfx)library.sound(m.sfx,e.pos);if(m.fx)return library.show(m.fx,e)};
+  bus.on('skill.start',e=>going.set(e.cast,show('start',e)));
+  bus.on('skill.release',e=>{end(e);show('release',e);show('flight',e)});
+  bus.on('skill.cancel',end);
+  bus.on('skill.hit',e=>show('hit',e));
+  bus.on('damage',e=>{if(e.type)library.show('fx_hurt_'+e.type,e)});
   // damage and death belong to whoever suffers them, everything else to whoever does it
   for(const name of new Set(Object.values(R).flatMap(Object.keys)))bus.on(name,e=>R[e.to||e.by]?.[name]?.(e))}

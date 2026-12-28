@@ -36,9 +36,9 @@ export class Spider{
   basis(d,n,out){ve.copy(n).addScaledVector(d,-n.dot(d)).normalize();vd.crossVectors(ve,d);ma.makeBasis(d,vd,ve);return out.setFromRotationMatrix(ma)}
   spawn(p){const s=L.spot(p,2.8,5);if(!s){this.wait=1;return}this.lost=0;this.pos.set(s[0],0,s[1]);this.yaw=Math.atan2(p.x-this.pos.x,p.z-this.pos.z);
     this.hp=this.max;this.state='drop';this.t=0;this.vel.set(0,0,0);this.push.set(0,0,0);this.pv.set(0,0,0);this.gone.value=0;this.hop=7;this.pitch=this.rollA=this.curl=this.rise=0;this.h=HZ;this.root.visible=true;this.rest=1.1;this.landed=false;for(const l of this.legs)l.t=-1;this.say('spawn')}
-  hurt(dir){if(!this.alive)return false;this.hp--;this.sting.value=1;this.push.copy(dir).multiplyScalar(4.2);
+  hurt(dir,amount=1,type){if(!this.alive)return false;this.hp-=amount;this.sting.value=1;this.push.copy(dir).multiplyScalar(4.2);
     if(this.hp<=0){this.state='dead';this.t=0;this.kills++;this.hop0=this.hop}else{if(this.state==='tell'){this.state='stalk';this.rest=.7;this.pause=.12}}
-    const dead=this.hp<=0;this.say('damage',{to:'spider',by:'player',dir,dead,height:this.hop});if(dead)this.say('death');return true}
+    const dead=this.hp<=0;this.say('damage',{to:'spider',by:'player',dir,amount,type,dead,height:this.hop});if(dead)this.say('death');return true}
   solids(p){const q=this.state==='leap'?{x:99,z:99}:p;for(let i=0;i<3;i++)moves.solids.call(this,q)} // a few passes, because some obstacles overlap
   room(x,z,m=.36){return L.room(x,z,m)}
   open(ax,az,bx,bz,m){return L.open(ax,az,bx,bz,m)}

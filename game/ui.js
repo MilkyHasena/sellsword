@@ -9,6 +9,13 @@ export function createHud({cam,bus,calm},list){const fp=new THREE.Vector3;
   bus.on('damage',e=>{if(e.to!=='player')return;const h=$('hurt');h.style.transition='none';h.style.opacity=calm?.4:.6;h.offsetWidth;h.style.transition='opacity .7s';h.style.opacity=0});
   return{hide(){for(const m of $('foes').children)m.hidden=true},update(dt){
     list.forEach((f,i)=>{const m=$('foes').children[i];f.pips=f.sting.value>.5?2.6:(f.pips||0)-dt;const on=f.pips>0&&f.alive;m.hidden=!on;if(on){fp.copy(f.pos);fp.y=f.top+.27;fp.project(cam);m.style.transform=`translate(${(fp.x+1)/2*innerWidth}px,${(1-fp.y)/2*innerHeight}px) translate(-50%,-100%)`;[...m.children].forEach((c,i)=>c.className=i<f.hp?'':'x')}})}}}
+// The skill buttons with their cooldown, and the mana bar beside them.
+const ICON={fire:'<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M17 2c1 6-7 9-7 17a7 7 0 0 0 13 3c2-4 0-8-2-10 0 3-1 4-2 5 1-6 0-11-2-15z" fill="#ff8a2b"/><path d="M16 16c0 3-3 4-3 8a4 4 0 0 0 8 0c0-3-2-4-2-6-1 1-1 2-1 2 0-2-1-3-2-4z" fill="#ffe08a"/></svg>'};
+export function createSkillBar({skills,wake,canvas}){
+  $('skills').innerHTML='<div id="mana" role="img" aria-label="Mana"><i></i></div>'+skills.list.map(({def})=>`<button type="button" class="skill" title="${def.name}" aria-label="${def.name}, key ${def.key.replace('Key','')}, costs ${def.cost.mana} mana">${ICON[def.damage.type]||''}<kbd>${def.key.replace('Key','')}</kbd><i></i></button>`).join('');
+  const b=[...$('skills').querySelectorAll('.skill')],bar=$('mana').firstElementChild;
+  b.forEach((q,i)=>{const id=skills.list[i].def.id;q.onpointerdown=e=>{e.preventDefault();q.setPointerCapture?.(e.pointerId);skills.press(id);wake()};q.onpointerup=q.onpointercancel=()=>{skills.release(id);canvas.focus()};q.oncontextmenu=e=>e.preventDefault()});
+  return{update(){bar.style.height=100*skills.mana.now/skills.mana.max+'%';skills.list.forEach((s,i)=>{b[i].classList.toggle('dry',!skills.can(s));b[i].lastElementChild.style.height=100*s.cool/s.def.cooldown+'%'})}}}
 // The speed sliders and the sound switch.
 export function createSwitches({W,rig,snd}){const canvas=W.renderer.domElement;
   // Jog and sprint speed: 100% is how the clips were made. Both are remembered in this browser. The shooting walk is fixed.

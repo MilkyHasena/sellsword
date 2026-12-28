@@ -24,6 +24,22 @@
   },
   "ground": {
    "bone": "Root"
+  },
+  "palm_l": {
+   "bone": "hand_l",
+   "offset": [
+    0,
+    0.1,
+    0
+   ]
+  },
+  "palm_r": {
+   "bone": "hand_r",
+   "offset": [
+    0,
+    0.1,
+    0
+   ]
   }
  }
 }

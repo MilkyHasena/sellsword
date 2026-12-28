@@ -1,0 +1,17 @@
+{
+  "id": "skill_fire_bolt",
+  "name": "Fire Bolt",
+  "key": "KeyQ",
+  "clip": "clip_player_cast_fire",
+  "move": "walk",
+  "cooldown": 0.9,
+  "cost": { "mana": 10 },
+  "shot": { "socket": "palm_l", "speed": 15, "life": 1.5, "radius": 0.45 },
+  "damage": { "type": "fire", "amount": 2, "splash": 1.6, "splashAmount": 1 },
+  "on": {
+    "start":   { "fx": "fx_fire_gather", "sfx": "sfx_fire_gather" },
+    "release": { "fx": "fx_fire_flash",  "sfx": "sfx_fire_launch" },
+    "flight":  { "fx": "fx_fire_bolt" },
+    "hit":     { "fx": "fx_fire_burst",  "sfx": "sfx_fire_burst" }
+  }
+}

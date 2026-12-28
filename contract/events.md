@@ -20,6 +20,13 @@ One part of the game announces what happened. Others react. The code is `contrac
 | `death` | enemies | `by to pos` | It is finished |
 | `spawn` `rising` `land` `call` `fall` `burning` `burn.start` | enemies | `by pos`, `after` | Arriving, calling out, collapsing, turning to ash |
 
+| `skill.start` | mechanics | `by skill cast pos at time` | A skill begins. `at(out)` gives the hand's place, `time` is how long until the release |
+| `skill.release` | mechanics | `by skill cast pos dir shot` | It leaves the hand. `shot` is the flying thing: follow its `p` while its `l` is above 0 |
+| `skill.cancel` | mechanics | `by skill cast pos` | Broken off before the release, by a dodge or a blow |
+| `skill.hit` | mechanics | `by skill pos dir what` | It struck `flesh`, `stone`, or ran out in the `air` |
+
+`skill` is the whole data file, and `cast` is a number that tells one use from the next. `damage` also carries `amount` and `type`.
+
 `preview: true` marks events from the character viewer. They are heard but raise no dust.
 
 **New event?** Add it to this table in the same change. `python make.py check` looks for events that are missing here.

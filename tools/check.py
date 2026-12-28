@@ -15,14 +15,14 @@ for k,v in json.loads(rd('contract/sockets.json'))['sockets'].items():
     if v['bone'] not in sk: bad.append(f'sockets: {k} uses the bone {v["bone"]}, which is not in skeleton.json')
 # clips the code asks for exist
 have={a['name'] for a in pl['animations']}; D='F FL L BL B BR R FR'.split()
-for c in ['Idle','Sprint','Turn_L90','Turn_R90','Dodge_Roll']+['Walk_'+d for d in D]+['Jog_'+d for d in D]:
+for c in ['Idle','Sprint','Turn_L90','Turn_R90','Dodge_Roll']+re.findall(r"clip:'(\w+)'",rd('character/export/clips.js'))+['Walk_'+d for d in D]+['Jog_'+d for d in D]:
     if c not in have: bad.append(f'clips: the character has no {c}')
 hc={a['name'] for a in glb('enemies/husk/export/husk.glb')['animations']}
 for c in set(re.findall(r"this\.go\('(\w+)'",rd('enemies/husk/husk.js'))):
     if c not in hc: bad.append(f'clips: the husk has no {c}')
 # who imports whom
 MAY=dict(contract=['contract'],character=['character','contract'],weapons=['weapons','contract'],environment=['environment','contract'],enemies=['enemies','contract','environment'],fx=['fx','contract','environment'],mechanics=['mechanics','contract','environment','weapons'],game=None)
-OK={('character/viewer/inspect.js','mechanics/numbers.js'),('mechanics/systems/player.js','character/export/gaits.js')}
+OK={('character/viewer/inspect.js','mechanics/numbers.js'),('mechanics/systems/player.js','character/export/gaits.js'),('mechanics/systems/skills.js','character/export/clips.js')}
 code=[f.replace(os.sep,'/') for d in MAY for f in glob.glob(d+'/**/*.js',recursive=True) if '/lib/' not in f.replace(os.sep,'/')]
 for f in code:
     w=f.split('/')[0]
@@ -39,8 +39,23 @@ for e in sorted(said-doc): bad.append(f'events: {e} is announced but not describ
 rx=rd('fx/reactions.js'); rx=rx[rx.index('const R={'):rx.index('// damage and death belong')]
 answered=set(re.findall(r"'?([a-z.]+)'?\(e?\)\{",rx))-{'if'}
 for e in sorted(answered-said): bad.append(f'events: fx/reactions.js answers {e}, which nobody announces')
-made=set(re.findall(r'^\s*B\.([a-z]+)=',rd('fx/sfx/sound.js'),re.M))|set(re.findall(r'\bB\.([a-z]+)=many',rd('fx/sfx/sound.js')))
+made=set(re.findall(r'\bB\.([a-z_]+)=',rd('fx/sfx/sound.js')))
 for s in sorted(set(re.findall(r"from\((?:e\.drag\?)?'([a-z]+)'",rx))-made): bad.append(f'sounds: {s} is asked for but not made')
+# skills: every name in a skill file leads somewhere
+clipn=set(re.findall(r'^\s*(clip_\w+):',rd('character/export/clips.js'),re.M)); sockets=json.loads(rd('contract/sockets.json'))['sockets']; fxn={x for f in glob.glob('fx/vfx/*.js') for x in re.findall(r'^\s*(fx_\w+)\(',rd(f),re.M)}; keys={}
+for n in json.loads(rd('mechanics/skills/index.json')):
+    f=f'mechanics/skills/{n}.json'
+    if not os.path.exists(f): bad.append(f'skills: index.json lists {n}, but there is no {f}'); continue
+    d=json.loads(rd(f))
+    if d['id']!=n: bad.append(f'skills: {f} calls itself {d["id"]}')
+    if d['clip'] not in clipn: bad.append(f'skills: {n} asks for {d["clip"]}, which is not in character/export/clips.js')
+    if d['shot']['socket'] not in sockets: bad.append(f'skills: {n} uses the socket {d["shot"]["socket"]}, which is not in the contract')
+    if d['key'] in keys: bad.append(f'skills: {n} and {keys[d["key"]]} share a key')
+    keys[d['key']]=n
+    for m,v in d['on'].items():
+        if m not in('start','release','flight','hit'): bad.append(f'skills: {n} has effects for "{m}", which never happens')
+        if v.get('fx') and v['fx'] not in fxn: warn.append(f'skills: {n} asks for the effect {v["fx"]}, not made yet')
+        if v.get('sfx') and v['sfx'] not in made: warn.append(f'skills: {n} asks for the sound {v["sfx"]}, not made yet')
 # sizes
 B=json.loads(rd('contract/budgets.json')); tri=lambda j:sum(j['accessors'][p['indices']]['count']//3 for m in j['meshes'] for p in m['primitives'])
 def size(what,n,q,unit):

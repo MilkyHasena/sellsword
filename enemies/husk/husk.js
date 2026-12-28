@@ -33,10 +33,10 @@ export class Husk{
   go(c,t=0){if(c===this.cur&&t)return;this.old=this.cur;this.oldT=this.ct;this.mixT=0;this.cur=c;this.ct=t}
   spawn(p){const f=Math.hypot(FIRST[0]-p.x,FIRST[1]-p.z),s=!this.kills&&f>2&&f<12?FIRST:L.spot(p,4,7.5);if(!s){this.wait=1;return}this.pos.set(s[0],0,s[1]);this.path=[];this.think=this.lost=0;this.yaw=Math.atan2(p.x-this.pos.x,p.z-this.pos.z);this.push.set(0,0,0);this.hp=HUSK.hp;this.state='rise';this.t=0;this.old=null;this.mixT=1;this.cur='Rise';this.ct=0;this.root.visible=true;this.rest=.4;this.moan=2.4;this.say('spawn')}
   // dir: unit vector the bolt travels along
-  hurt(dir){if(!this.alive)return false;this.hp--;this.sting.value=1;this.push.copy(dir).multiplyScalar(HUSK.knock*9);
+  hurt(dir,amount=1,type){if(!this.alive)return false;this.hp-=amount;this.sting.value=1;this.push.copy(dir).multiplyScalar(HUSK.knock*9);
     if(this.hp<=0){this.state='dead';this.t=0;this.go('Death');this.kills++}
     else{const mid=this.state==='lunge'&&this.t>T0&&this.t<T1;if(!mid&&this.state!=='rise'&&this.steady<=0){this.steady=1.7;this.state='hit';this.t=0;this.go('Hit');this.rest=Math.max(this.rest,.15)}}
-    const dead=this.hp<=0;this.say('damage',{to:'husk',by:'player',dir,dead});if(dead)this.say('death');return true}
+    const dead=this.hp<=0;this.say('damage',{to:'husk',by:'player',dir,amount,type,dead});if(dead)this.say('death');return true}
   update(dt,p,rolling){
     if(this.state==='off')return;if(this.state==='wait'){this.wait-=dt;if(this.wait<=0)this.spawn(p);return}
     this.watch(dt,p,rolling);this.t+=dt;this.rest-=dt;this.steady-=dt;this.sting.value*=1-damp(9,dt);const dx=p.x-this.pos.x,dz=p.z-this.pos.z,far=Math.hypot(dx,dz),to=Math.atan2(dx,dz),off=wrap(to-this.yaw);let sp=0,gone=0;

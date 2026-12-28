@@ -13,4 +13,6 @@
 
 Inside a model, clips keep their short name: `clip_player_jog_f` is the clip `Jog_F` in the player's model. Directions are `F FL L BL B BR R FR`.
 
-The effects and sounds made before this contract still have short names (`moan`, `whoosh`). They get their full names when skills start using them from data files.
+Skill files name these in full, and `fx/library.js` lists the effects that exist. A missing one shows a grey ball and a tick, so a skill can be tried before its art is made.
+
+The effects and sounds made before this contract still have short names (`moan`, `whoosh`). They keep those until a skill needs them.

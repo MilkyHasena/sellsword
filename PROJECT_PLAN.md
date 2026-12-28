@@ -9,17 +9,17 @@
 
 ## Where the project stands today
 
-**Stages 0 and 1 are done.** The source is on GitHub, and the code is split into the folders below. The game plays exactly as it did before the split.
+**Stages 0 to 2 are done.** The source is on GitHub, the code is split into the folders below, and Fire Bolt, the first complete skill, runs from a single data file.
 
 | Area | Today | Next |
 |---|---|---|
-| Character | Own folder, 93 bones, 21 clips | Lighter hair, to save triangles |
+| Character | Own folder, 93 bones, 22 clips | Lighter hair, to save triangles |
 | Clothes | Folder ready, but still built into the body | Split in stage 4 |
 | Weapons | Handling numbers in `weapons/data/`, shape still part of the body | More types in stage 5 |
 | Enemies | One folder each | Lighter models before adding many |
 | Environment | 38 pieces plus a placement plan | A second level in stage 7 |
-| Effects and sound | React to events in `fx/reactions.js` | Full names, so skills can call them |
-| Mechanics | Own folder, draws and plays nothing itself | Skills as data in stage 2 |
+| Effects and sound | React to events, and skills ask for them by name | A test page |
+| Mechanics | Own folder, one skill as a data file, mana | Health, death and restart in stage 3 |
 
 ## The eight workshops
 
@@ -75,20 +75,24 @@ This is what makes the parts fit. It lives in `contract/`. Changing it is a deci
 
 ## How one skill joins them all
 
-Example: a **Fire Bolt**. This one file is the whole skill:
+Example: **Fire Bolt**. This one file, `mechanics/skills/skill_fire_bolt.json`, is the whole skill:
 
 ```json
 {
   "id": "skill_fire_bolt",
-  "clip": "clip_player_shoot",
+  "name": "Fire Bolt",
+  "key": "KeyQ",
+  "clip": "clip_player_cast_fire",
   "move": "walk",
-  "cooldown": 0.6,
-  "cost": { "mana": 8 },
-  "hit": { "shape": "projectile", "speed": 30, "damage": 12, "type": "fire" },
+  "cooldown": 0.9,
+  "cost": { "mana": 10 },
+  "shot": { "socket": "palm_l", "speed": 15, "life": 1.5, "radius": 0.45 },
+  "damage": { "type": "fire", "amount": 2, "splash": 1.6, "splashAmount": 1 },
   "on": {
-    "attack.start": { "fx": "fx_fire_gather", "sfx": "sfx_fire_gather", "socket": "hand_r" },
-    "attack.hit":   { "fx": "fx_fire_bolt",   "sfx": "sfx_fire_launch" },
-    "damage":       { "fx": "fx_fire_burst",  "sfx": "sfx_fire_hit" }
+    "start":   { "fx": "fx_fire_gather", "sfx": "sfx_fire_gather" },
+    "release": { "fx": "fx_fire_flash",  "sfx": "sfx_fire_launch" },
+    "flight":  { "fx": "fx_fire_bolt" },
+    "hit":     { "fx": "fx_fire_burst",  "sfx": "sfx_fire_burst" }
   }
 }
 ```
@@ -150,7 +154,7 @@ all of them -> game
 |---|---|---|
 | **0. Safety** (done) | Put the source in a GitHub repository | Any earlier version can be restored |
 | **1. Separate** (done) | Move the current code into the folders above, add events. No new features | The game plays exactly as today and all tests pass |
-| **2. Prove it** | One complete skill (Fire Bolt) through every workshop | It exists as a data file, with no special code |
+| **2. Prove it** (done) | One complete skill (Fire Bolt) through every workshop | It exists as a data file, with no special code |
 | **3. Fight basics** | Health, death and restart, damage types, 10 to 20 light enemies at once | A fight can be won and lost |
 | **4. Clothes** | Split the body from the outfit, then make a second outfit | Outfits swap while playing |
 | **5. Weapon types** | A second fighting style with its own clips | Swapping changes how he moves and attacks |

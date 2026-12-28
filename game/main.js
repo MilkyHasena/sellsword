@@ -10,19 +10,21 @@ import {createEnemies} from '../enemies/enemies.js';
 import {HUSK} from '../enemies/husk/husk.js';
 import {SPIDER} from '../enemies/spider/spider.js';
 import {createPlayer} from '../mechanics/systems/player.js';
+import {createSkills} from '../mechanics/systems/skills.js';
 import {FEEL} from '../mechanics/numbers.js';
 import {Sound} from '../fx/sfx/sound.js';
 import {createReactions} from '../fx/reactions.js';
+import {createLibrary} from '../fx/library.js';
 import {createCandles,createFires} from '../fx/vfx/fire.js';
 import {createMist} from '../fx/vfx/mist.js';
 import {createDust} from '../fx/vfx/dust.js';
 import {createMarker} from '../fx/vfx/marker.js';
 import {createStreaks} from '../fx/vfx/streaks.js';
-import {glb,tex} from './load.js';
+import {glb,tex,json} from './load.js';
 import {createPicture} from './post.js';
 import {createCamera} from './camera.js';
 import {createInput} from './input.js';
-import {createHud,createSwitches} from './ui.js';
+import {createHud,createSkillBar,createSwitches} from './ui.js';
 import {clamp} from '../contract/math.js';
 // The game: loads what the workshops export, puts it together and runs it. No art, sounds or rules are made here.
 const $=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -32,6 +34,7 @@ async function boot(){
   try{renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'})}catch(e){$('msg').textContent='This page needs WebGL 2, and this browser did not start it. Try another browser, or turn on hardware acceleration.';return}
   const C='./character/export/',E='./environment/export/',c=(n,s)=>tex(C+'tex/'+n+'.jpg',s),e=(n,s)=>tex(E+'tex/'+n+'.jpg',s,1);
   const [hero_,courtyard,world,husk,spider,Ac,An,Ao,Bc,Bn,Bo,fc,fn,fr,sc,sn,sr,wc,wn]=await Promise.all([glb(C+'mercenary.glb'),glb(E+'courtyard.glb'),glb(E+'world.glb'),glb('./enemies/husk/export/husk.glb'),glb('./enemies/spider/export/spider.glb'),c('A_col',1),c('A_nor'),c('A_orm'),c('B_col',1),c('B_nor'),c('B_orm'),e('floor_c',1),e('floor_n'),e('floor_r'),e('stone_c',1),e('stone_n'),e('stone_r'),e('wood_c',1),e('wood_n')]);
+  const sockets=(await json('./contract/sockets.json')).sockets,skillFiles=await Promise.all((await json('./mechanics/skills/index.json')).map(n=>json(`./mechanics/skills/${n}.json`)));
   $('msg').textContent='Lighting the braziers';
   renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.27;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
   const scene=new THREE.Scene();scene.background=new THREE.Color(0x07090c);scene.fog=new THREE.FogExp2(0x0b0f14,.026);
@@ -42,28 +45,28 @@ async function boot(){
   const lights=createLights(W),level=createLevel(W,{courtyard,world},{fc,fn,fr,sc,sn,sr,wc,wn});
   const snd=new Sound();snd.where=lights.fires.map(f=>f.w);snd.ground=level.groundAt;
   const sky=createSky(W);createCandles(W);createFires(W);const mist=createMist(W),dust=createDust(W);
-  createReactions({bus,snd,dust});
-  const hero=createHero(W,hero_,{Ac,An,Ao,Bc,Bn,Bo}),{rig}=hero,marker=createMarker(W),picture=createPicture(W),input=createInput(W);
-  const enemies=createEnemies(W,{husk,spider}),hud=createHud(W,enemies.list),player=createPlayer({W,input,rig,enemies,marker}),{pos,vel}=player,streaks=createStreaks(W,player.shots.list);
+  const library=createLibrary(W,{snd,dust});createReactions({bus,snd,dust,library});
+  const hero=createHero(W,hero_,{Ac,An,Ao,Bc,Bn,Bo},sockets),{rig}=hero,marker=createMarker(W),picture=createPicture(W),input=createInput(W);
+  const enemies=createEnemies(W,{husk,spider}),hud=createHud(W,enemies.list),player=createPlayer({W,input,rig,enemies,marker}),{pos,vel}=player,streaks=createStreaks(W,player.shots.list),skills=createSkills({bus,player,enemies},skillFiles),skillBar=createSkillBar({skills,wake:enemies.wake,canvas});
   const saved=self.claude?.hot?.data;if(saved&&Number.isFinite(saved.x)){pos.set(saved.x,0,saved.z);player.face(saved.yaw)}
   const camera=createCamera({W,player,rig}),{look,orb}=camera;if(saved&&Number.isFinite(saved.x))camera.zoom=saved.zoom;
   self.claude?.hot?.snapshot?.(()=>({x:pos.x,z:pos.z,yaw:player.yaw,zoom:camera.zoom}));
   const viewer=createViewer({W,hero,input,pos});
-  input.connect({player,camera,wake:enemies.wake});createSwitches({W,rig,snd});
+  input.connect({player,camera,wake:enemies.wake,skills});createSwitches({W,rig,snd});
 
   // between playing and the character viewer
-  function setView(v){W.view=v;enemies.show(!v);hud.hide();$('walk').hidden=v;player.reset();streaks.update();document.body.className=v?'view':'play';$('panel').hidden=!v;$('keys').hidden=v;$('mode').textContent=v?'Back to courtyard':'Inspect rig';viewer.hide();marker.show(!v);mist.show(!v);input.keys.clear();if(!v)player.straighten();input.focus()}
+  function setView(v){W.view=v;enemies.show(!v);hud.hide();$('walk').hidden=v;player.reset();skills.reset();library.clear();$('skills').hidden=v;streaks.update();document.body.className=v?'view':'play';$('panel').hidden=!v;$('keys').hidden=v;$('mode').textContent=v?'Back to courtyard':'Inspect rig';viewer.hide();marker.show(!v);mist.show(!v);input.keys.clear();if(!v)player.straighten();input.focus()}
   $('mode').onclick=e=>{setView(!W.view);e.target.blur();canvas.focus()};
 
   // ---------- frame
   function step(dt){
     time.value+=calm?dt*.35:dt;camera.update(dt);{const e=cam.matrixWorld.elements;snd.frame(pos,e[0],e[2],WELL)}
-    if(W.view)viewer.update(dt);else{player.update(dt);streaks.update();hud.update(dt)}
-    const c=W.view?pos:look;lights.update(c,pos,W.view);sky.follow(cam.position);mist.follow(c.x,c.z);level.seeThrough(pos,!W.view);dust.update(dt)}
+    if(W.view)viewer.update(dt);else{player.update(dt);skills.update(dt);streaks.update();hud.update(dt);skillBar.update()}
+    const c=W.view?pos:look;lights.update(c,pos,W.view);sky.follow(cam.position);mist.follow(c.x,c.z);level.seeThrough(pos,!W.view);dust.update(dt);library.update(dt)}
   let last=performance.now();
   function frame(now){requestAnimationFrame(frame);if(G.manual)return;const raw=(now-last)/1000;last=now;const dt=clamp(raw,.001,.05);step(dt);picture.render(dt);picture.pace(raw)}
   // a handle for the tests and for trying things in the browser console
-  const G=self.game={W,bus,enemies,player,foe:enemies.husk,spider:enemies.spider,SPIDER,FIGHT:HUSK,wake:enemies.wake,bolts:player.shots,shot:player.shoot,get wounds(){return player.wounds},get aim(){return player.aim},snd,step,render:()=>picture.render(.016),info:()=>{const i=renderer.info;i.autoReset=false;i.reset();picture.render(.016);const o={calls:i.render.calls,ktris:Math.round(i.render.triangles/1000)};i.autoReset=true;return o},rig,pos,vel,keys:input.keys,mouse:input.mouse,cam,setView,orb,manual:false,get s(){return player.state},roll:player.dodge,FEEL,clip:viewer.play,scene,at:viewer.at,zoom:z=>{camera.zoom=z}};
+  const G=self.game={W,bus,skills,library,enemies,player,foe:enemies.husk,spider:enemies.spider,SPIDER,FIGHT:HUSK,wake:enemies.wake,bolts:player.shots,shot:player.shoot,get wounds(){return player.wounds},get aim(){return player.aim},snd,step,render:()=>picture.render(.016),info:()=>{const i=renderer.info;i.autoReset=false;i.reset();picture.render(.016);const o={calls:i.render.calls,ktris:Math.round(i.render.triangles/1000)};i.autoReset=true;return o},rig,pos,vel,keys:input.keys,mouse:input.mouse,cam,setView,orb,manual:false,get s(){return player.state},roll:player.dodge,FEEL,clip:viewer.play,scene,at:viewer.at,zoom:z=>{camera.zoom=z}};
   step(.016);picture.render(.016);requestAnimationFrame(t=>{last=t;frame(t)});$('load').classList.add('off');setTimeout(()=>$('load').hidden=true,800);canvas.focus({preventScroll:true});input.focus()
 }
 boot().catch(e=>{console.error(e);$('msg').textContent='The courtyard did not load. Reload the page to try again.'});
