@@ -59,10 +59,16 @@ export function synth(seed=7){
   B.sfx_fire_gather=many(3,()=>{const s=.46,o=len(s),n=noise(s,()=>1);let lo=0,bd=0;for(let i=0;i<o.length;i++){const u=i/o.length,f=2*Math.sin(Math.PI*(240+1500*u*u)/SR);lo+=f*bd;const h=n[i]-lo-.7*bd;bd+=f*h;o[i]=bd*Math.pow(u,1.4)*(1-Math.pow(u,14))}mix(o,grains(s,50,1100,4200,.0006,.0025,t=>.2+t*1.8),.9);return norm(o,.55)});
   B.sfx_fire_launch=many(3,()=>{const o=len(.6);mix(o,tone(.35,U(190,215),58,.09,.05),.9);mix(o,filt(noise(.5,hit(.012,.11)),'lp',900),1.5);mix(o,filt(noise(.45,hit(.02,.09)),'bp',U(1500,2000),.6),.7);mix(o,grains(.5,40,1200,4600,.0006,.0025,t=>.7*Math.exp(-t/.18)),.8,.04);return norm(o,.75)});
   B.sfx_fire_burst=many(3,()=>{const o=len(1.3);mix(o,tone(.8,U(112,128),36,.20,.05),1.2);mix(o,filt(noise(.7,hit(.003,.12)),'lp',520),2.2);mix(o,filt(noise(.5,hit(.002,.06)),'bp',U(1100,1500),.6),.8);mix(o,filt(noise(1.1,t=>.35*Math.exp(-t/.35)),'bp',700,.5),.8,.05);mix(o,grains(1.2,110,900,4800,.0007,.003,t=>.8*Math.exp(-t/.32)),1,.03);return norm(o,.92)});
+  // healing, the fall, a cleared pack, victory
+  B.sfx_drink=many(2,()=>{const o=len(.9);for(let k=0;k<3;k++){const t=.05+k*.17,f=U(250,300)+k*45;mix(o,tone(.13,f*.7,f*1.5,.035,.05),.8,t);mix(o,filt(noise(.08,hit(.004,.018)),'bp',U(600,850),1.2),.7,t)}mix(o,filt(noise(.5,bell(.5,1.2)),'hp',3200),.12,.38);return norm(filt(o,'lp',3800),.6)});
+  B.sfx_fall=many(1,()=>{const o=len(2.2);mix(o,tone(1.8,88,41,.55,.4),1);mix(o,filt(noise(1.6,t=>Math.min(1,t/.3)*Math.exp(-t/.5)),'lp',240),1.1);return norm(o,.75)});
+  const bell_=(f,s,d)=>{const o=len(s);for(const[m,g]of[[1,1],[2.01,.5],[2.98,.28],[4.2,.14]])mix(o,tone(s,f*m,f*m,d/m,.02),g);return o};
+  B.sfx_pack=many(1,()=>{const o=len(2);mix(o,bell_(146.8,1.9,.7),.8);mix(o,bell_(220,1.7,.55),.45,.09);return norm(o,.5)});
+  B.sfx_victory=many(1,()=>{const o=len(4.5);[[146.8,0],[220,.28],[293.7,.56],[370,.84]].forEach(([f,t],i)=>mix(o,bell_(f,3.4,1.15),.8-.1*i,t));return norm(o,.65)});
   return B}
 
 export class Sound{
-  constructor(){this.raw=synth();this.on=true;this.ctx=null;this.last={};this.ground=()=>'stone';this.calls=0;this.fires=[];this.dead=false;
+  constructor(){this.raw=synth();this.on=true;this.ctx=null;this.last={};this.ground=()=>'stone';this.calls=0;this.fires=[];this.dead=false;this.voices=0;
     // Sound is an extra: if any of it fails, switch it off and let the game carry on.
     for(const m of['start','play','step','sway','roll','hit','land','from','shoot','wound','frame','set','hidden']){const f=this[m].bind(this);this[m]=(...a)=>{if(this.dead)return;try{return f(...a)}catch(e){this.dead=true;this.on=false;try{this.ctx?.close()}catch{}this.ctx=null;console.warn('Sound switched off:',e.message);this.failed?.()}}}}
   // Browsers allow sound only after a click or key press, so this is called from those.
@@ -81,10 +87,11 @@ export class Sound{
     const bed=(b,g,pan,rate,off)=>{const s=c.createBufferSource(),p=c.createStereoPanner(),v=G(g,p);s.buffer=b;s.loop=true;s.playbackRate.value=rate;p.pan.value=pan;p.connect(this.dry);s.connect(v);s.start(0,off);return{v,p}};
     bed(this.b.wind[0],.13,-.65,1,0);bed(this.b.wind[1],.13,.65,.93,4);
     this.fires=(this.where||[]).map((w,i)=>({w,...bed(this.b.fire[0],0,0,[1,.91,1.07,.96][i%4],i*1.9)}));this.dripAt=c.currentTime+2}
+  // with many enemies about, the quietest extra sounds are left out
   play(k,g=1,{rate=1,vary=.06,pan=0,wet=.35,at=0,cut=0}={}){
-    const c=this.ctx;if(!c||!this.on||(c.state!=='running'&&!this.offline))return;const l=this.b[k];let i=Math.floor(Math.random()*l.length);if(l.length>1&&i===this.last[k])i=(i+1)%l.length;this.last[k]=i;this.calls++;
+    const c=this.ctx;if(!c||!this.on||(c.state!=='running'&&!this.offline))return;const l=this.b[k];let i=Math.floor(Math.random()*l.length);if(l.length>1&&i===this.last[k])i=(i+1)%l.length;this.last[k]=i;this.calls++;if(!this.offline){if(this.voices>36&&g<.25)return;this.voices++}
     const s=c.createBufferSource(),v=c.createGain(),p=c.createStereoPanner(),w=c.createGain();s.buffer=l[i];s.playbackRate.value=rate*(1+(Math.random()*2-1)*vary);v.gain.value=g*(.88+Math.random()*.24);p.pan.value=pan;w.gain.value=wet;
-    if(cut){const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=cut;s.connect(f).connect(v)}else s.connect(v);v.connect(p);p.connect(this.dry);p.connect(w).connect(this.send);s.start((this.offline?this.t:c.currentTime)+at);s.onended=()=>{v.disconnect();p.disconnect();w.disconnect()}}
+    if(cut){const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=cut;s.connect(f).connect(v)}else s.connect(v);v.connect(p);p.connect(this.dry);p.connect(w).connect(this.send);s.start((this.offline?this.t:c.currentTime)+at);s.onended=()=>{this.voices--;v.disconnect();p.disconnect();w.disconnect()}}
   // a sound at a place in the yard, heard from where he stands
   from(k,g,q,o={}){const e=this.ear;if(!e)return;const x=q.x-e.x,z=q.z-e.z,d=Math.hypot(x,z);this.play(k,g/(1+Math.pow(d/5,1.7)),{pan:Math.max(-.75,Math.min(.75,(x*e.rx+z*e.rz)/(d+1.5))),...o})}
   shoot(){this.play('shot',.42,{wet:.5});this.play('cloth',.10,{at:.03})}

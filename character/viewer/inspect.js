@@ -6,7 +6,7 @@ const $=i=>document.getElementById(i),V=THREE.Vector3,RD=ROLL.length,CLIP=ROLL.c
 export function createViewer({W,hero,input,pos}){
   let clip='Walk_F',ct=0,rate=1,skel=true,phys=true;
   const{scene,cam,bus}=W,{rig,skins,bones,tris,materials:HM}=hero;
-  const LABEL={Idle:'Idle',Walk_F:'Walk forward',Walk_FL:'Walk fwd left',Walk_L:'Walk left',Walk_BL:'Walk back left',Walk_B:'Walk back',Walk_BR:'Walk back right',Walk_R:'Walk right',Walk_FR:'Walk fwd right',Jog_F:'Jog forward',Jog_FL:'Jog fwd left',Jog_L:'Jog left',Jog_BL:'Jog back left',Jog_B:'Jog back',Jog_BR:'Jog back right',Jog_R:'Jog right',Jog_FR:'Jog fwd right',Sprint:'Sprint',Turn_L90:'Turn left 90°',Turn_R90:'Turn right 90°',Dodge_Roll:'Dodge roll',Cast_Fire:'Cast fire'};
+  const LABEL={Idle:'Idle',Walk_F:'Walk forward',Walk_FL:'Walk fwd left',Walk_L:'Walk left',Walk_BL:'Walk back left',Walk_B:'Walk back',Walk_BR:'Walk back right',Walk_R:'Walk right',Walk_FR:'Walk fwd right',Jog_F:'Jog forward',Jog_FL:'Jog fwd left',Jog_L:'Jog left',Jog_BL:'Jog back left',Jog_B:'Jog back',Jog_BR:'Jog back right',Jog_R:'Jog right',Jog_FR:'Jog fwd right',Sprint:'Sprint',Turn_L90:'Turn left 90°',Turn_R90:'Turn right 90°',Dodge_Roll:'Dodge roll',Cast_Fire:'Cast fire',Death:'Fall'};
   $('clips').innerHTML=Object.entries(LABEL).map(([k,v])=>`<button type="button" data-c="${k}" aria-pressed="${k===clip}">${v}</button>`).join('');
   $('clips').onclick=e=>{const c=e.target.dataset.c;if(!c)return;clip=c;ct=0;rig.fresh=true;for(const b of $('clips').children)b.setAttribute('aria-pressed',b.dataset.c===c)};
   $('speed').oninput=e=>{rate=e.target.value/100;$('speedv').textContent=e.target.value+'%'};
@@ -26,7 +26,7 @@ export function createViewer({W,hero,input,pos}){
   function clipSound(t){if(clip==='Dodge_Roll'){const k=CLIP/RD,x=a=>ct0<a*k&&t>=a*k;if(x(.03))say('dodge.start');if(x(.30))say('dodge.tumble');if(x(RD*.64))say('dodge.land')}
     else if(clip!=='Idle')for(const f of rig.feet){const y=f.ba.getWorldPosition(pa).y;if(y>.075)raised[f.s]=true;else if(raised[f.s]&&y<.045){raised[f.s]=false;say('step',{pos:pa,side:f.s,speed:clip.startsWith('Turn')?0:clip==='Sprint'?5:clip.startsWith('Jog')?3:1.6})}}ct0=t}
   function inspect(dt){
-    const a=rig.act[clip],D=a.getClip().duration,loop=!/Turn|Dodge|Cast/.test(clip),arms=clip.startsWith('Cast'),hold=loop?0:.45;ct=(ct+dt*rate)%(D+hold);const t=Math.min(ct,D-1e-4);
+    const a=rig.act[clip],D=a.getClip().duration,loop=!/Turn|Dodge|Cast|Death/.test(clip),arms=clip.startsWith('Cast'),hold=loop?0:.45;ct=(ct+dt*rate)%(D+hold);const t=Math.min(ct,D-1e-4);
     let y=0;if(clip.startsWith('Turn')){const u=clamp((t/D-.04)/.82,0,1);y=(clip==='Turn_L90'?1:-1)*Math.PI/2*u*u*(3-2*u)}
     rig.root.position.copy(pos);rig.root.rotation.y=y;rig.rolling=clip==='Dodge_Roll';rig.over=arms?{clip,time:t,k:1}:null;rig.sample([[arms?rig.act.Idle:a,arms?0:t,1]]);rig.drop=0;clipSound(t);rig.cloth(Math.min(dt*Math.max(rate,.0001),.05),phys);drawSkel()}
   return{update(dt){inspect(dt);sk.visible=skel;tip()},hide(){rig.over=null;sk.visible=false;$('tip').hidden=true;ct=0},play(c){clip=c;ct=0},at(t){ct=t}}}

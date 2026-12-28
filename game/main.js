@@ -11,6 +11,8 @@ import {HUSK} from '../enemies/husk/husk.js';
 import {SPIDER} from '../enemies/spider/spider.js';
 import {createPlayer} from '../mechanics/systems/player.js';
 import {createSkills} from '../mechanics/systems/skills.js';
+import {createLife} from '../mechanics/systems/life.js';
+import {START} from '../environment/encounters.js';
 import {FEEL} from '../mechanics/numbers.js';
 import {Sound} from '../fx/sfx/sound.js';
 import {createReactions} from '../fx/reactions.js';
@@ -24,7 +26,7 @@ import {glb,tex,json} from './load.js';
 import {createPicture} from './post.js';
 import {createCamera} from './camera.js';
 import {createInput} from './input.js';
-import {createHud,createSkillBar,createSwitches} from './ui.js';
+import {createHud,createVitals,createSkillBar,createSwitches} from './ui.js';
 import {clamp} from '../contract/math.js';
 // The game: loads what the workshops export, puts it together and runs it. No art, sounds or rules are made here.
 const $=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -47,26 +49,30 @@ async function boot(){
   const sky=createSky(W);createCandles(W);createFires(W);const mist=createMist(W),dust=createDust(W);
   const library=createLibrary(W,{snd,dust});createReactions({bus,snd,dust,library});
   const hero=createHero(W,hero_,{Ac,An,Ao,Bc,Bn,Bo},sockets),{rig}=hero,marker=createMarker(W),picture=createPicture(W),input=createInput(W);
-  const enemies=createEnemies(W,{husk,spider}),hud=createHud(W,enemies.list),player=createPlayer({W,input,rig,enemies,marker}),{pos,vel}=player,streaks=createStreaks(W,player.shots.list),skills=createSkills({bus,player,enemies},skillFiles),skillBar=createSkillBar({skills,wake:enemies.wake,canvas});
+  const enemies=createEnemies(W,{husk,spider}),hud=createHud(W,enemies.list),player=createPlayer({W,input,rig,enemies,marker}),{pos,vel}=player,streaks=createStreaks(W,player.shots.list),skills=createSkills({bus,player,enemies},skillFiles),life=createLife({bus,player}),skillBar=createSkillBar({skills,life,wake:enemies.wake,canvas});
+  // from the beginning, after falling or winning
+  function restart(){enemies.reset();life.reset();skills.reset();skills.refill();library.clear();hud.hide();player.revive(...START);camera.jump();enemies.wake()}
+  const vitals=createVitals({life,skills,packs:enemies.packs,bus,restart,canvas});
   const saved=self.claude?.hot?.data;if(saved&&Number.isFinite(saved.x)){pos.set(saved.x,0,saved.z);player.face(saved.yaw)}
   const camera=createCamera({W,player,rig}),{look,orb}=camera;if(saved&&Number.isFinite(saved.x))camera.zoom=saved.zoom;
   self.claude?.hot?.snapshot?.(()=>({x:pos.x,z:pos.z,yaw:player.yaw,zoom:camera.zoom}));
   const viewer=createViewer({W,hero,input,pos});
-  input.connect({player,camera,wake:enemies.wake,skills});createSwitches({W,rig,snd});
+  input.connect({player,camera,wake:enemies.wake,skills,life});createSwitches({W,rig,snd});
 
   // between playing and the character viewer
-  function setView(v){W.view=v;enemies.show(!v);hud.hide();$('walk').hidden=v;player.reset();skills.reset();library.clear();$('skills').hidden=v;streaks.update();document.body.className=v?'view':'play';$('panel').hidden=!v;$('keys').hidden=v;$('mode').textContent=v?'Back to courtyard':'Inspect rig';viewer.hide();marker.show(!v);mist.show(!v);input.keys.clear();if(!v)player.straighten();input.focus()}
+  function setView(v){W.view=v;enemies.show(!v);hud.hide();$('walk').hidden=v;player.reset();skills.reset();library.clear();$('skills').hidden=$('vitals').hidden=v;streaks.update();document.body.className=v?'view':'play';$('panel').hidden=!v;$('keys').hidden=v;$('mode').textContent=v?'Back to courtyard':'Inspect rig';viewer.hide();marker.show(!v);mist.show(!v);input.keys.clear();if(!v)player.straighten();input.focus()}
   $('mode').onclick=e=>{setView(!W.view);e.target.blur();canvas.focus()};
 
   // ---------- frame
   function step(dt){
     time.value+=calm?dt*.35:dt;camera.update(dt);{const e=cam.matrixWorld.elements;snd.frame(pos,e[0],e[2],WELL)}
-    if(W.view)viewer.update(dt);else{player.update(dt);skills.update(dt);streaks.update();hud.update(dt);skillBar.update()}
+    if(W.view)viewer.update(dt);else{player.update(dt);skills.update(dt);life.update(dt);streaks.update();hud.update(dt);skillBar.update();vitals.update()}
     const c=W.view?pos:look;lights.update(c,pos,W.view);sky.follow(cam.position);mist.follow(c.x,c.z);level.seeThrough(pos,!W.view);dust.update(dt);library.update(dt)}
   let last=performance.now();
   function frame(now){requestAnimationFrame(frame);if(G.manual)return;const raw=(now-last)/1000;last=now;const dt=clamp(raw,.001,.05);step(dt);picture.render(dt);picture.pace(raw)}
   // a handle for the tests and for trying things in the browser console
-  const G=self.game={W,bus,skills,library,enemies,player,foe:enemies.husk,spider:enemies.spider,SPIDER,FIGHT:HUSK,wake:enemies.wake,bolts:player.shots,shot:player.shoot,get wounds(){return player.wounds},get aim(){return player.aim},snd,step,render:()=>picture.render(.016),info:()=>{const i=renderer.info;i.autoReset=false;i.reset();picture.render(.016);const o={calls:i.render.calls,ktris:Math.round(i.render.triangles/1000)};i.autoReset=true;return o},rig,pos,vel,keys:input.keys,mouse:input.mouse,cam,setView,orb,manual:false,get s(){return player.state},roll:player.dodge,FEEL,clip:viewer.play,scene,at:viewer.at,zoom:z=>{camera.zoom=z}};
-  step(.016);picture.render(.016);requestAnimationFrame(t=>{last=t;frame(t)});$('load').classList.add('off');setTimeout(()=>$('load').hidden=true,800);canvas.focus({preventScroll:true});input.focus()
+  const G=self.game={W,bus,skills,library,life,restart,practice(){life.practice=true;enemies.practice()},enemies,player,foe:enemies.husk,spider:enemies.spider,SPIDER,FIGHT:HUSK,wake:enemies.wake,bolts:player.shots,shot:player.shoot,get wounds(){return player.wounds},get aim(){return player.aim},snd,step,render:()=>picture.render(.016),info:()=>{const i=renderer.info;i.autoReset=false;i.reset();picture.render(.016);const o={calls:i.render.calls,ktris:Math.round(i.render.triangles/1000)};i.autoReset=true;return o},rig,pos,vel,keys:input.keys,mouse:input.mouse,cam,setView,orb,manual:false,get s(){return player.state},roll:player.dodge,FEEL,clip:viewer.play,scene,at:viewer.at,zoom:z=>{camera.zoom=z}};
+  // draw one of each enemy once, out of sight, so the first pack doesn't make the game stutter
+  for(const e of[enemies.husk,enemies.spider]){e.root.position.set(pos.x,-3,pos.z);e.root.visible=true}step(.016);for(const e of[enemies.husk,enemies.spider])e.root.visible=true;picture.render(.016);enemies.show(true);for(const e of[enemies.husk,enemies.spider])e.root.position.set(0,0,0);requestAnimationFrame(t=>{last=t;frame(t)});$('load').classList.add('off');setTimeout(()=>$('load').hidden=true,800);canvas.focus({preventScroll:true});input.focus()
 }
 boot().catch(e=>{console.error(e);$('msg').textContent='The courtyard did not load. Reload the page to try again.'});

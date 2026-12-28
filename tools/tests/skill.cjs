@@ -14,9 +14,9 @@ run(async p=>{await p.evaluate(setup);console.log('rules',JSON.stringify(await p
   // pointing at the exact middle of an enemy always counts as pointing at it
   fresh();f=husk(26,1);let off=0;st(120,()=>{f.pos.set(26+.3*Math.random(),0,1);f.rest=99;aimAt({x:f.pos.x,y:1,z:f.pos.z});g.cam.updateMatrixWorld()});for(let i=0;i<120;i++){aimAt({x:f.pos.x,y:1,z:f.pos.z});const px=f.pos.x;st();if(Math.hypot(g.aim.x-px,g.aim.z-1)>.3)off++;f.pos.set(26+.3*Math.random(),0,1);f.rest=99}o.cursor_on_enemy_missed=off;
   // splash reaches a neighbour but not someone further off
-  for(const[d,name]of[[1.2,'splash_near'],[3,'splash_far']]){fresh();f=husk(26,1);const s=spider(26,1+d);cast();st(55,()=>{f.pos.set(26,0,1);s.pos.set(26,0,1+d);s.t=-9;aimAt({x:26,y:1,z:1})});o[name]=3-s.hp}
+  for(const[d,name]of[[1.2,'splash_near'],[3,'splash_far']]){fresh();f=husk(26,1);const s=spider(26,1+d);cast();st(55,()=>{f.pos.set(26,0,1);s.pos.set(26,0,1+d);s.t=-9;aimAt({x:26,y:1,z:1})});o[name]=30-s.hp}
   // a low target
-  fresh();const s=spider(26,1);cast();st(55,()=>{s.pos.set(26,0,1);s.t=-9;aimAt({x:26,y:.4,z:1})});o.spider_direct=3-s.hp;
+  fresh();const s=spider(26,1);cast();st(55,()=>{s.pos.set(26,0,1);s.t=-9;aimAt({x:26,y:.4,z:1})});o.spider_direct=30-s.hp;
   // broken off by a dodge and by a blow: no mana lost, nothing thrown
   fresh();cast();st(8);g.roll();st(40);o.dodge=[log.join(', '),+g.skills.mana.now.toFixed(0),g.skills.shots.list.some(b=>b.l>0)];
   fresh();cast();st(8);g.bus.emit('attack.hit',{by:'husk',to:'player',pos:g.pos,dir:new V(1,0,0)});st(40);o.hit=[log.join(', '),+g.skills.mana.now.toFixed(0)];
@@ -29,12 +29,12 @@ run(async p=>{await p.evaluate(setup);console.log('rules',JSON.stringify(await p
   // sprinting
   fresh(14,1);g.keys.add('KeyD');g.keys.add('KeyS');g.keys.add('ShiftLeft');st(50);cast();st(30,()=>aimAt({x:g.pos.x+5,z:3}));o.from_sprint=log.join(', ');g.keys.clear();
   // the cursor a little beside the enemy still finds it, far beside does not
-  for(const[d,name]of[[.35,'cursor_beside'],[1.6,'cursor_far']]){fresh();f=husk(26,1);cast();st(55,()=>{f.pos.set(26,0,1);aimAt({x:26-d,y:.9,z:1+d})});o[name]=4-f.hp}
+  for(const[d,name]of[[.35,'cursor_beside'],[1.6,'cursor_far']]){fresh();f=husk(26,1);cast();st(55,()=>{f.pos.set(26,0,1);aimAt({x:26-d,y:.9,z:1+d})});o[name]=40-f.hp}
   // the hand lines up with where the fire leaves, and a skill whose art is missing still works
   fresh();const d=g.skills.list[0].def,keep=d.on;d.on={start:{fx:'fx_nobody_made',sfx:'sfx_nobody_made'},flight:{fx:'fx_nobody_made'},hit:{}};cast();st(60);d.on=keep;o.missing=[...g.library.missing];o.still_works=log.includes('skill.release');
   let nan=0;g.scene.traverse(q=>{if(!isFinite(q.matrixWorld.elements[12]))nan++});o.nan=nan;return o})).replace(/,"/g,',\n  "'))},O),
 run(async p=>{await p.evaluate(setup);await p.evaluate(()=>fresh());await p.mouse.move(700,300);const c=()=>p.evaluate(()=>{st(70);const n=log.filter(x=>x==='skill.release').length;log.length=0;g.skills.mana.now=50;for(const s of g.skills.list)s.cool=0;return n});
-  await p.keyboard.press('q');const q=await c();await p.mouse.click(700,300,{button:'right'});const r=await c();const b=await p.locator('.skill').boundingBox();await p.mouse.click(b.x+b.width/2,b.y+b.height/2);const u=await c();await p.click('#mode');await p.keyboard.press('q');const v=await p.evaluate(()=>{st(30);return[log.length,document.getElementById('skills').hidden]});await p.click('[data-c=Cast_Fire]');await p.evaluate(()=>{st(17);g.render()});await p.screenshot({path:__dirname+'/out/skill_viewer.png'});await p.click('#mode');console.log('casts: Q',q,'right click',r,'button',u,'in viewer',v)},{width:1100,height:700}),
+  await p.keyboard.press('q');const q=await c();await p.mouse.click(700,300,{button:'right'});const r=await c();const b=await p.locator('.skill:not(#flask)').boundingBox();await p.mouse.click(b.x+b.width/2,b.y+b.height/2);const u=await c();await p.click('#mode');await p.keyboard.press('q');const v=await p.evaluate(()=>{st(30);return[log.length,document.getElementById('skills').hidden]});await p.click('[data-c=Cast_Fire]');await p.evaluate(()=>{st(17);g.render()});await p.screenshot({path:__dirname+'/out/skill_viewer.png'});await p.click('#mode');console.log('casts: Q',q,'right click',r,'button',u,'in viewer',v)},{width:1100,height:700}),
 run(async p=>{await p.evaluate(setup);await p.addStyleTag({content:'header,#br,#walk{visibility:hidden!important}'});let i=0;const snap=async()=>{await p.evaluate(()=>g.render());await p.screenshot({path:`${__dirname}/out/skill${i++}.png`})};
   await p.evaluate(()=>{fresh();g.zoom(7.5);window.f=husk(24.9,.1);window.a=()=>{f.rest=99;aimAt({x:f.pos.x,y:1,z:f.pos.z})};st(30,a);f.pos.set(24.9,0,.1);g.skills.press('KeyQ');g.skills.release('KeyQ');st(14,a)});await snap();for(const n of[6,4]){await p.evaluate(n=>st(n,a),n);await snap()}
   await p.evaluate(()=>{for(let i=0;i<60&&!log.includes('skill.hit');i++)st(1,a);st(2,a)});await snap();for(const n of[7,40]){await p.evaluate(n=>st(n,a),n);await snap()}},{width:760,height:560}),

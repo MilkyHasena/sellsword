@@ -51,7 +51,7 @@ def sizes():
 def serve():
     import http.server; H=http.server.SimpleHTTPRequestHandler; H.extensions_map.update({'.js':'text/javascript','.glb':'model/gltf-binary'})
     print('http://localhost:8000  (Ctrl+C to stop)'); http.server.ThreadingHTTPServer(('127.0.0.1',8000),H).serve_forever()
-ALL=['golden','feel','metric','cloth','walkall','input','audio-rates','fight','spider-fight','dodge','gaits','level','controls','skill']
+ALL=['golden','feel','metric','cloth','walkall','input','audio-rates','fight','spider-fight','dodge','gaits','level','controls','skill','run']
 def test():
     os.makedirs('tools/tests/out',exist_ok=True)
     for t in sys.argv[2:] or ALL: print('---',t,flush=True); subprocess.run(['node',f'tools/tests/{t}.cjs'],check=True)

@@ -59,13 +59,39 @@ def cast():
         q['lh']=(c+C@g['p'],C@g['f'],C@g['n']); q['el']=g['e']; o=float(g['o']); q['lcurl']={n:tuple(s*(1-o)+w*o for s,w in zip(SHUT[n],OPEN[n])) for n in SHUT}
         q['w']=(q['w'][0]+np.array([-.075,.13,-.12])*lo,wep(None,(.22*lo,-1,-.075-.52*lo),-8*lo)); q['er']=np.array([-.62,.55*lo+.25*(1-lo),-.9]); q['cl']={'l':(1+6*o,8+10*sm(rel-.06,rel+.03,x)*(1-sm(rel+.13,T,x))),'r':(1,-4)}; return q
     return f,T
+# ---- the fall: struck back, down on his knees, and forward onto his hands
+def death(T=1.75):
+    def feet(l,r): return {'l':l,'r':r}
+    st=lambda **k:{**idle(0),**k}; I=idle(0)
+    def kn(s): sg=1 if s=='l' else -1; return (np.array([sg*.13,.43+.03*sg,.085]),rx(146)@rz(sg*6-FYAW[s]),-8,nrmz(np.array([sg*.16,-1.,-.35])))
+    K=feet(kn('l'),kn('r')); down=dict(lcurl=dict(index=(6,14,10),middle=(6,14,10),ring=(8,16,12),pinky=(10,18,12),thumb=(0,8,8)))
+    A=[(0,st()),(.13,st(pp=I['pp']+np.array([0,.09,-.03]),cD=ypr(CB+14,-9,5),hD=ypr(8,-20,8),w=(I['w'][0]+np.array([.02,.13,.10]),wep(None,(.15,-1,.25),-12)))),
+      (.30,st(pp=np.array([.02,.10,-.13]),pD=ypr(-10,2),cD=ypr(CB+8,8,4),hD=ypr(4,6,8),feet=feet(foot('l',(.13,-.10),8,-14,0,.8),foot('r',(-.14,.26),-24,-34,0,.8)),w=(I['w'][0]+np.array([-.05,.12,-.12]),wep(None,(.25,-1,-.35),-14)))),
+      (.62,st(pp=np.array([.0,.06,-.475]),pD=ypr(-3,5),cD=ypr(-6,16,3),hD=ypr(0,30,7),feet=K,w=(np.array([-.24,-.30,.62]),wep(None,(.30,-1,-.55),-18)))),
+      (.80,st(pp=np.array([.0,.07,-.485]),pD=ypr(-2,8),cD=ypr(-4,24,3),hD=ypr(3,44,8),feet=K,w=(np.array([-.25,-.33,.55]),wep(None,(.32,-1,-.55),-18)))),
+      (1.20,st(pp=np.array([.0,.17,-.60]),pD=ypr(2,52,2),cD=ypr(6,86,4),hD=ypr(14,104,10),feet=K,w=(np.array([-.27,-.50,.16]),wep(None,(.38,-1,-.03),-6)))),
+      (1.34,st(pp=np.array([.0,.18,-.625]),pD=ypr(3,57,2),cD=ypr(8,93,5),hD=ypr(18,112,12),feet=K,w=(np.array([-.27,-.51,.13]),wep(None,(.40,-1,.0),-4)))),
+      (T,st(pp=np.array([.0,.18,-.618]),pD=ypr(3,56,2),cD=ypr(8,91,5),hD=ypr(18,110,12),feet=K,w=(np.array([-.27,-.51,.13]),wep(None,(.40,-1,.0),-4))))]
+    G=[None]*len(A); fall=(np.array([.26,-.56,.075]),np.array([-.15,-1.,-.05]),np.array([-.1,.05,-1.])); air=(np.array([.38,-.30,1.02]),np.array([.2,-.8,.3]),np.array([-.4,-.2,-.9]))
+    LH=[None,None,air,(np.array([.30,-.34,.62]),np.array([.0,-.8,-.5]),np.array([-.5,.1,-.8])),(np.array([.30,-.38,.50]),np.array([.0,-.8,-.5]),np.array([-.4,.1,-.9])),fall,fall,fall]
+    def f(t):
+        x=t*T; i=max(0,min(len(A)-2,sum(1 for a in A if a[0]<=x)-1)); (a,p),(b,r)=A[i],A[i+1]; k=min(1,max(0,(x-a)/(b-a))); k={0:1-(1-k)**2,2:k**1.6,4:k**1.9}.get(i,k*k*(3-2*k)); L=lambda u,v:u+(v-u)*k
+        q=dict(pp=L(p['pp'],r['pp']),feet={},cl={'l':(1+5*sm(.3,1.2,x),8),'r':(1,-4+8*sm(.3,1.2,x))},er=np.array([-.8,.25,-.35]),el=np.array([.85,.2,-.35]))
+        for m in('pD','cD','hD'): q[m]=slerp(p[m],r[m],k)
+        for s in 'lr': u,v=p['feet'][s],r['feet'][s]; mv=np.linalg.norm((u[0]-v[0])[:2]); q['feet'][s]=(L(u[0],v[0])+np.array([0,0,min(.07,mv*.3)*math.sin(math.pi*k)]),slerp(u[1],v[1],k),L(u[2],v[2]),nrmz(L(u[3],v[3])))
+        q['w']=(L(p['w'][0],r['w'][0]),slerp(p['w'][1],r['w'][1],k)); u,v=LH[i],LH[i+1]
+        if u is not None or v is not None:
+            if u is None: P=solve(dict(p)); u=(P.X['hand_l'],*[P.D['hand_l']@h for h in HF['l'][:2]])
+            q['lh']=tuple(L(g,h) for g,h in zip(u,v)); q['lcurl']=down['lcurl'] if x>.3 else CURL['l']
+        return q
+    return f,T
 def clips():
     C={'Idle':(idle,4.0,True)}
     for n,p in DIRS: f,T,v=walk(p); C['Walk_'+n]=(f,T,True)
     for n,p in DIRS: f,T,v=run(p); C['Jog_'+n]=(f,T,True)
     f,T,v=run(0,1); C['Sprint']=(f,T,True)
     for n,g in(('Turn_L90',1),('Turn_R90',-1)): f,T=turn(g); C[n]=(f,T,False)
-    f,T=roll(); C['Dodge_Roll']=(f,T,False); f,T=cast(); C['Cast_Fire']=(f,T,False); return C
+    f,T=roll(); C['Dodge_Roll']=(f,T,False); f,T=cast(); C['Cast_Fire']=(f,T,False); f,T=death(); C['Death']=(f,T,False); return C
 motion.clips=clips
 if __name__=='__main__':
     import rnd
@@ -74,7 +100,7 @@ if __name__=='__main__':
     n=int(sys.argv[2]); az=float(sys.argv[3]); el=float(sys.argv[4])
     from PIL import Image
     for a in want:
-        act=bpy.data.actions[a]; o.animation_data.action=act; e=act.frame_range[1]; loop=not a.startswith(('Turn','Dodge','Cast'))
+        act=bpy.data.actions[a]; o.animation_data.action=act; e=act.frame_range[1]; loop=not a.startswith(('Turn','Dodge','Cast','Death'))
         for i in range(n): 
             t=e*i/(n if loop else n-1); bpy.context.scene.frame_set(int(t),subframe=t%1); fn=f'{S}/out/an_{a}_{i}.png'; rnd.shot(c,fn,(0,0,.88),6.4,az,el,85); sh.append(fn)
     W=n; H_=len(want); im=Image.new('RGB',(300*W,420*H_)); [im.paste(Image.open(f),(300*(i%W),420*(i//W))) for i,f in enumerate(sh)]; im.save(S+'/out/an.png')

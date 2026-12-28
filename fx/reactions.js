@@ -10,7 +10,11 @@ export function createReactions({bus,snd,dust,library}){
       'dodge.tumble'(e){if(!e.preview)puff(e.pos,8,.7);snd.hit(e.pos)},
       'dodge.land'(e){if(!e.preview)puff(e.pos,6,.5);snd.land(e.pos)},
       'attack.start'(){snd.shoot()},
-      damage(e){puff(e.pos,4,.4);snd.wound()}},
+      damage(e){puff(e.pos,4,.4);snd.wound()},
+      death(e){from('sfx_fall',.8,e.pos,{wet:.7})},
+      fall(e){from('body',.6,e.pos,{rate:.9,wet:.5});from('plate',.2,e.pos,{wet:.5});puff(e.pos,8,.6)},
+      heal(e){from('sfx_drink',.5,e.pos,{wet:.15})},
+      'flask.fill'(e){from('tick',.35,e.pos,{rate:.7})}},
     husk:{
       spawn(e){from('moan',.55,e.pos,{rate:.86,wet:.7})},
       rising(e){puff(e.pos,2,.45,.1)},
@@ -42,6 +46,8 @@ export function createReactions({bus,snd,dust,library}){
   bus.on('skill.release',e=>{end(e);show('release',e);show('flight',e)});
   bus.on('skill.cancel',end);
   bus.on('skill.hit',e=>show('hit',e));
-  bus.on('damage',e=>{if(e.type)library.show('fx_hurt_'+e.type,e)});
+  bus.on('damage',e=>{const n='fx_hurt_'+e.type;if(library.names.includes(n))library.show(n,e)}); // a kind of damage may have its own look
+  bus.on('pack.clear',e=>from('sfx_pack',.5,e.pos,{wet:.9}));
+  bus.on('level.clear',()=>snd.play('sfx_victory',.7,{wet:.8}));
   // damage and death belong to whoever suffers them, everything else to whoever does it
   for(const name of new Set(Object.values(R).flatMap(Object.keys)))bus.on(name,e=>R[e.to||e.by]?.[name]?.(e))}

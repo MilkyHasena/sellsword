@@ -10,6 +10,8 @@ export const FEEL={jog:1,sprint:1,   // multipliers, set by the sliders
 export const ROLL={length:.72,clip:.86,safe:.74,profile:[[0,.18],[.13,.88],[.24,1],[.44,.90],[.58,.62],[.70,.24],[.82,.05],[1,0]]};
 // Being hit: how long he cannot be hit again, how long he staggers, how hard he is pushed.
 export const HURT={safe:.9,stun:.26,push:3.1,lean:3.4};
+// His health, and the flask: how much it heals and how fast, how often it can be used, and how many kills fill one use again.
+export const LIFE={max:100,flask:{heals:45,time:.7,charges:3,everyKills:8}};
 // What skills are paid with: the full amount, and how much comes back each second.
 export const MANA={max:50,regen:5};
 export const BODY=.36; // his radius

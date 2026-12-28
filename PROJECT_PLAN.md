@@ -9,17 +9,17 @@
 
 ## Where the project stands today
 
-**Stages 0 to 2 are done.** The source is on GitHub, the code is split into the folders below, and Fire Bolt, the first complete skill, runs from a single data file.
+**Stages 0 to 3 are done.** The source is on GitHub, the code is split into the folders below, Fire Bolt runs from a single data file, and the level can be won or lost against seven packs of enemies.
 
 | Area | Today | Next |
 |---|---|---|
-| Character | Own folder, 93 bones, 22 clips | Lighter hair, to save triangles |
+| Character | Own folder, 93 bones, 23 clips | Lighter hair, to save triangles |
 | Clothes | Folder ready, but still built into the body | Split in stage 4 |
 | Weapons | Handling numbers in `weapons/data/`, shape still part of the body | More types in stage 5 |
-| Enemies | One folder each | Lighter models before adding many |
+| Enemies | One folder each, under 15,000 triangles, 21 bodies for packs | More kinds in stage 7 |
 | Environment | 38 pieces plus a placement plan | A second level in stage 7 |
 | Effects and sound | React to events, and skills ask for them by name | A test page |
-| Mechanics | Own folder, one skill as a data file, mana | Health, death and restart in stage 3 |
+| Mechanics | Health, flask, mana, damage types, one skill as a data file | Item stats in stage 6 |
 
 ## The eight workshops
 
@@ -70,8 +70,8 @@ This is what makes the parts fit. It lives in `contract/`. Changing it is a deci
 | | Limit | Today |
 |---|---|---|
 | Player | 100k triangles | 255k, too heavy because of the hair |
-| Ordinary enemy | 15k triangles, so 20 fit on screen | Husk 90k, spider 40k |
-| Whole game download | 60 MB | 36 MB |
+| Ordinary enemy | 15k triangles, so 20 fit on screen | Husk 13k, spider 14k |
+| Whole game download | 60 MB | 34 MB |
 
 ## How one skill joins them all
 
@@ -87,7 +87,7 @@ Example: **Fire Bolt**. This one file, `mechanics/skills/skill_fire_bolt.json`, 
   "cooldown": 0.9,
   "cost": { "mana": 10 },
   "shot": { "socket": "palm_l", "speed": 15, "life": 1.5, "radius": 0.45 },
-  "damage": { "type": "fire", "amount": 2, "splash": 1.6, "splashAmount": 1 },
+  "damage": { "type": "fire", "amount": 20, "splash": 1.6, "splashAmount": 10 },
   "on": {
     "start":   { "fx": "fx_fire_gather", "sfx": "sfx_fire_gather" },
     "release": { "fx": "fx_fire_flash",  "sfx": "sfx_fire_launch" },
@@ -155,7 +155,7 @@ all of them -> game
 | **0. Safety** (done) | Put the source in a GitHub repository | Any earlier version can be restored |
 | **1. Separate** (done) | Move the current code into the folders above, add events. No new features | The game plays exactly as today and all tests pass |
 | **2. Prove it** (done) | One complete skill (Fire Bolt) through every workshop | It exists as a data file, with no special code |
-| **3. Fight basics** | Health, death and restart, damage types, 10 to 20 light enemies at once | A fight can be won and lost |
+| **3. Fight basics** (done) | Health, death and restart, damage types, 10 to 20 light enemies at once | A fight can be won and lost |
 | **4. Clothes** | Split the body from the outfit, then make a second outfit | Outfits swap while playing |
 | **5. Weapon types** | A second fighting style with its own clips | Swapping changes how he moves and attacks |
 | **6. Loot** | Drops, inventory, stats on items | An item changes how you play |

@@ -1,6 +1,6 @@
 # Sellsword
 
-An isometric action game in the browser, in the spirit of Path of Exile 2: a rigged mercenary who jogs, sprints, dodges and shoots, two enemies, and a ruined level to fight through.
+An isometric action game in the browser, in the spirit of Path of Exile 2: a mercenary who jogs, sprints, dodges, shoots and throws fire, and a ruined level with 45 enemies to clear.
 
 **Play it on your computer:** run `python make.py serve`, then open http://localhost:8000. It needs only Python.
 

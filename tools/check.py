@@ -40,7 +40,7 @@ rx=rd('fx/reactions.js'); rx=rx[rx.index('const R={'):rx.index('// damage and de
 answered=set(re.findall(r"'?([a-z.]+)'?\(e?\)\{",rx))-{'if'}
 for e in sorted(answered-said): bad.append(f'events: fx/reactions.js answers {e}, which nobody announces')
 made=set(re.findall(r'\bB\.([a-z_]+)=',rd('fx/sfx/sound.js')))
-for s in sorted(set(re.findall(r"from\((?:e\.drag\?)?'([a-z]+)'",rx))-made): bad.append(f'sounds: {s} is asked for but not made')
+for s in sorted(set(re.findall(r"(?:from|snd\.play)\((?:e\.drag\?)?'([a-z_]+)'",rx))-made): bad.append(f'sounds: {s} is asked for but not made')
 # skills: every name in a skill file leads somewhere
 clipn=set(re.findall(r'^\s*(clip_\w+):',rd('character/export/clips.js'),re.M)); sockets=json.loads(rd('contract/sockets.json'))['sockets']; fxn={x for f in glob.glob('fx/vfx/*.js') for x in re.findall(r'^\s*(fx_\w+)\(',rd(f),re.M)}; keys={}
 for n in json.loads(rd('mechanics/skills/index.json')):
@@ -56,6 +56,16 @@ for n in json.loads(rd('mechanics/skills/index.json')):
         if m not in('start','release','flight','hit'): bad.append(f'skills: {n} has effects for "{m}", which never happens')
         if v.get('fx') and v['fx'] not in fxn: warn.append(f'skills: {n} asks for the effect {v["fx"]}, not made yet')
         if v.get('sfx') and v['sfx'] not in made: warn.append(f'skills: {n} asks for the sound {v["sfx"]}, not made yet')
+# packs: every kind exists, and each area has room for them
+import math
+P=json.loads(rd('environment/export/plan.js').split('PLAN=')[1].rstrip().rstrip(';')); room=lambda x,z:any(a<=x<=b and c<=z<=d for a,b,c,d in P['rects']) and all(math.hypot(x-u,z-v)>w+.55 for u,v,w in P['cols'])
+kinds=set(re.findall(r'(\w+):\d',re.search(r'POOL=\{([^}]*)\}',rd('enemies/enemies.js'))[1]))
+for l in re.findall(r"\{id:.*?\}",rd('environment/encounters.js')):
+    n=re.search(r"id:'([^']+)'",l)[1]; x,z=map(float,re.search(r'at:\[([-\d.]+),([-\d.]+)\]',l).groups()); q=float(re.search(r'\br:([\d.]+)',l)[1]); c={k:int(v) for k,v in re.findall(r'(\w+):(\d+)',l) if k not in('r','near','after')}
+    for k in c:
+        if k not in kinds: bad.append(f'packs: {n} asks for {k}, which is not in enemies/enemies.js')
+    free=sum(room(x+i*.5,z+j*.5) for i in range(-20,21) for j in range(-20,21) if math.hypot(i*.5,j*.5)<=q)*.25
+    if free<2.2*sum(c.values()): bad.append(f'packs: {n} has {sum(c.values())} enemies but only {free:.0f} square metres of free ground')
 # sizes
 B=json.loads(rd('contract/budgets.json')); tri=lambda j:sum(j['accessors'][p['indices']]['count']//3 for m in j['meshes'] for p in m['primitives'])
 def size(what,n,q,unit):

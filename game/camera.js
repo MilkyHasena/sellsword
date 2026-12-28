@@ -9,6 +9,6 @@ export function createCamera({W,player,rig}){const{cam,calm}=W,{pos,vel}=player,
     if(W.view){orb.d+=(orb.dT-orb.d)*damp(10,dt);const c=Math.cos(orb.p),nar=innerWidth<=640;tmp.set(pos.x,nar?.35:.95+.5*clamp((4.2-orb.d)/2.4,0,1),pos.z);camP.set(Math.sin(orb.y)*c,Math.sin(orb.p),Math.cos(orb.y)*c).multiplyScalar(orb.d*(nar?1.75:1)).add(tmp);camP.y=Math.max(.08,camP.y);cam.position.copy(camP);cam.lookAt(tmp);if(!nar){cam.setViewOffset(innerWidth,innerHeight,Math.min(130,innerWidth*.16),0,innerWidth,innerHeight)}else cam.clearViewOffset();cam.fov=30}
     else{if(cam.view)cam.clearViewOffset();cam.fov=27;zoom+=(zoomT-zoom)*damp(9,dt);tmp.set(pos.x,.75,pos.z);if(!calm){ahead.lerp(sv0.copy(vel).multiplyScalar(player.rolling?0:.13*Math.max(0,Math.min(1,rig.run))+.05*player.spr),damp(4,dt));tmp.add(ahead)}if(first){look.copy(tmp);first=false}look.lerp(tmp,damp(9.5,dt));look.y=.75-(calm?0:player.jolt);cam.position.copy(look).addScaledVector(off,zoom*(1+(calm?0:.07*player.spr))*Math.max(1,.95/cam.aspect));cam.lookAt(look)}
     cam.updateProjectionMatrix();cam.updateMatrixWorld()}
-  return{update:camera,look,orb,
+  return{update:camera,look,orb,jump(){first=true},
     wheel(k){if(W.view)orb.dT=clamp(orb.dT*k,1.1,7);else zoomT=clamp(zoomT*k,5.5,19)},turn(dx,dy){orb.y-=dx*.008;orb.p=clamp(orb.p+dy*.006,-.25,1.35)},
     get zoom(){return zoomT},set zoom(z){zoom=zoomT=z}}}

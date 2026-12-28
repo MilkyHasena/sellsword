@@ -127,7 +127,7 @@ PT.append(('rope',np.array(rp),rfa,one(len(rp),pelvis=1.),np.array(rc)))
 # ---- eyes: two cold points deep in the hood
 ep=[];ef=[]; 
 for s in 'lr':
-    c0=j(s+'-eye') if 'joint-'+s+'-eye' in J else np.array([.031*(1 if s=='l' else -1),HC[1]-.075,top-.115]); c0=c0+np.array([0,-.026,0]); k=len(ep); U,V_=10,7
+    c0=j(s+'-eye') if 'joint-'+s+'-eye' in J else np.array([.031*(1 if s=='l' else -1),HC[1]-.075,top-.115]); c0=c0+np.array([0,-.026,0]); k=len(ep); U,V_=8,5
     for a in range(V_):
         for b in range(U): th,ph=math.pi*a/(V_-1),2*math.pi*b/U; ep.append(c0+.0095*np.array([1.25*math.sin(th)*math.cos(ph),math.sin(th)*math.sin(ph),.72*math.cos(th)]))
     for a in range(V_-1):
@@ -160,6 +160,7 @@ M=material('husk'); obs=[]
 for nme,p,f,w,c in PT: A=ao(p,nrm(p,f)); obs.append(add(nme,p,f,w,c*(.25+.75*A**1.3)[:,None],M))
 eye=add('husk_eyes',np.array(ep),ef,one(len(ep),head=1.),np.ones((len(ep),3)),material('husk_eyes',(.55,.85,1.)))
 bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in obs]; bpy.context.view_layer.objects.active=obs[0]; bpy.ops.object.join(); obs[0].name='husk'
+from light import lighten; print('lightened to',lighten(obs[0],13400),'triangles') # built in fine detail for the shading, then reduced for the game
 Z=[[0,0,1+.1*i] for i in range(5)]
 json.dump(dict(J={k:list(map(float,v)) for k,v in J.items()},JT={**{n:Z for n in('fl','sl','bl','kl','kr','br','sr','fr','scarf','pouch_l','pouch_r','satchel')},'weapon':np.eye(4).tolist()},BD=BD,EX=[]),open(S+'/out/husk_rig.json','w'))
 bpy.ops.wm.save_as_mainfile(filepath=S+'/out/husk_geo.blend'); print('verts',{n:len(p) for n,p,*_ in PT},'tris',sum(len(q.vertices)-2 for q in obs[0].data.polygons),'top',top)

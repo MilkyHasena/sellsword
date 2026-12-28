@@ -50,9 +50,9 @@ def shell(x,z): # front of the carapace at this x, z
     return .015+y*.205
 for x,z,r in EY:
     c=A(x,shell(x,z)-.004,HZ+z); k0=len(ev)
-    for i in range(7):
-        for k in range(10): t,p=math.pi*i/6,2*math.pi*k/10; ev.append(c+r*A(math.sin(t)*math.cos(p),math.cos(t),math.sin(t)*math.sin(p)))
-    ef+=[[k0+i*10+k,k0+(i+1)*10+k,k0+(i+1)*10+(k+1)%10,k0+i*10+(k+1)%10] for i in range(6) for k in range(10)]
+    for i in range(5):
+        for k in range(7): t,p=math.pi*i/4,2*math.pi*k/7; ev.append(c+r*A(math.sin(t)*math.cos(p),math.cos(t),math.sin(t)*math.sin(p)))
+    ef+=[[k0+i*7+k,k0+(i+1)*7+k,k0+(i+1)*7+(k+1)%7,k0+i*7+(k+1)%7] for i in range(4) for k in range(7)]
 for s,sx in(('l',1),('r',-1)):
     a,b=A(sx*.034,-.165,HZ+.002),A(sx*.040,-.255,HZ-.075); BONES['jaw_'+s]=('head',a,b); tube(a,b,[(0,.026),(.45,.037),(.85,.030),(1,.016)],'jaw_'+s,lambda k,o:A(.085,.045,.028)*(1-.3*k),14,12,hair=70,hl=(.012,.03))
     t=A(sx*.020,-.222,HZ-.155); BONES['fang_'+s]=('jaw_'+s,b,t); tube(b+A(0,.004,.008),t,[(0,.014),(.5,.009),(1,.001)],'fang_'+s,lambda k,o:A(.030,.018,.014)+A(.10,.03,.012)*k,10,12,bow=.018)
@@ -70,10 +70,6 @@ for i,(an,R) in enumerate(((30,.86),(66,.76),(108,.76),(150,.90))):
         tube(h,k,[(0,.020*w),(.12,.034*w),(.5,.037*w),(.85,.027*w),(.95,.029*w),(1,.014)],n+'a',band,14,18,hair=150)
         tube(k,an_,[(0,.014),(.05,.027*w),(.2,.029*w),(.6,.022*w),(.92,.016*w),(.97,.018),(1,.008)],n+'b',band,12,18,hair=170)
         tube(an_,ft,[(0,.008),(.05,.0155),(.5,.011),(.93,.0065),(1,.0012)],n+'c',lambda k,o:A(.16,.092,.05)*(1-sm(.3,.95,k))+A(.030,.020,.016)*sm(.3,.95,k),10,14,hair=95,hl=(.012,.034))
-# ---- hairs as slim three-sided spikes
-hv=[];hf=[];hb=[];hcol=[]
-for r,d,l,b,c in HAIR:
-    x=unit(np.cross(d,A(.3,.2,1))); y=np.cross(d,x); k=len(hv); [hv.append(r+(x*math.cos(t)+y*math.sin(t))*.0021) for t in(0,2.09,4.19)]; hv.append(r+d*l); hf+=[[k,k+1,k+3],[k+1,k+2,k+3],[k+2,k,k+3]]; hb+=[b]*4; hcol+=[c*.45]*3+[c*1.25]
 # ---- occlusion, meshes, rig
 def nrm(p,f):
     n=np.zeros_like(p)
@@ -101,9 +97,15 @@ def mesh(name,p,f,bw,c,mat,smooth=True):
     for i,b in enumerate(bw): by.setdefault(b,[]).append(i)
     for b,l in by.items(): o.vertex_groups.new(name=b).add(l,1.,'REPLACE')
     a=m.color_attributes.new('Color','FLOAT_COLOR','POINT'); a.data.foreach_set('color',np.concatenate([np.clip(c,.002,1),np.ones((len(c),1))],1).ravel()); m.materials.append(mat); return o
+keep=rng.permutation(len(HAIR))[:1750] # fewer, thicker hairs: the same fur from the game camera
+hv=[];hf=[];hb=[];hcol=[]
+for r,d,l,b,c in [HAIR[i] for i in sorted(keep)]:
+    x=unit(np.cross(d,A(.3,.2,1))); y=np.cross(d,x); k=len(hv); [hv.append(r+(x*math.cos(t)+y*math.sin(t))*.0036) for t in(0,2.09,4.19)]; hv.append(r+d*l*1.12); hf+=[[k,k+1,k+3],[k+1,k+2,k+3],[k+2,k,k+3]]; hb+=[b]*4; hcol+=[c*.45]*3+[c*1.25]
 M=material('spider'); P=[];F=[];W=[];C=[];k=0
 for p,f,b,c in PT: a=ao(p,nrm(p,f)); P+=list(p); F+=[[v+k for v in q] for q in f]; W+=[b]*len(p); C+=list(c*(.3+.7*a)[:,None]); k+=len(p)
-o=mesh('spider',P+hv,F+[[v+k for v in q] for q in hf],W+hb,np.array(C+hcol),M); e=mesh('spider_eyes',ev,ef,['body']*len(ev),np.ones((len(ev),3)),material('spider_eyes',(.75,1.,.25)))
+from light import lighten
+o=mesh('spider',P,F,W,np.array(C),M); lighten(o,8400); fur=mesh('fur',hv,hf,hb,np.array(hcol),M); bpy.ops.object.select_all(action='DESELECT'); fur.select_set(True); o.select_set(True); bpy.context.view_layer.objects.active=o; bpy.ops.object.join()
+e=mesh('spider_eyes',ev,ef,['body']*len(ev),np.ones((len(ev),3)),material('spider_eyes',(.75,1.,.25)))
 arm=bpy.data.armatures.new('Spider'); R=bpy.data.objects.new('Spider',arm); SC.collection.objects.link(R); bpy.context.view_layer.objects.active=R; bpy.ops.object.mode_set(mode='EDIT')
 for n,(pa,h,t) in BONES.items():
     b=arm.edit_bones.new(n); b.head=h; b.tail=t; b.roll=0

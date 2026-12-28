@@ -10,7 +10,7 @@ const V=THREE.Vector3,RD=ROLL.length,CLIP=ROLL.clip,PROFILE=ROLL.profile;
 export function createPlayer({W,input,rig,enemies,marker}){
   const{cam,bus}=W,{keys,mouse,MOVE}=input,shots=new Projectiles(bus),say=(name,more)=>bus.emit(name,{by:'player',pos,...more});
   const ray=new THREE.Raycaster(),ground=new THREE.Plane(new V(0,1,0),0),aim=new V(2,0,2);
-  let trigger=null,aimed=0,shotAsk=0,reload=0,kick=0,stun=0,safe=0,wounds=0,lock=null,act=null;const muzzle=new V,sdir=new V,fp=new V,seg=new V;
+  let trigger=null,aimed=0,shotAsk=0,reload=0,kick=0,stun=0,safe=0,wounds=0,lock=null,act=null,fallen=null;const muzzle=new V,sdir=new V,fp=new V,seg=new V;
   // Is the cursor on the husk? Measured against its whole height, so you aim at the body and not at the floor behind it.
   function over(near=1){let r=null,b=near;for(const f of enemies.list){if(!f.alive)continue;const w=f.girth;fp.copy(f.pos);seg.copy(fp);seg.y=f.top;fp.y=f.low;const d=Math.sqrt(Math.max(0,ray.ray.distanceSqToSegment(fp,seg)))/w;if(d<b){b=d;r=f}}return r}
   // which way something thrown from here must go to reach the cursor, and how steeply. A cursor close to an enemy counts as on it.
@@ -31,7 +31,10 @@ export function createPlayer({W,input,rig,enemies,marker}){
   const shape=u=>{for(let i=1;i<PROFILE.length;i++){const[a,x]=PROFILE[i-1],[b,y]=PROFILE[i];if(u<=b){const k=(u-a)/(b-a);return x+(y-x)*k*k*(3-2*k)}}return 0};
   const TRAVEL=[0];for(let i=1;i<=200;i++)TRAVEL[i]=TRAVEL[i-1]+shape((i-.5)/200);
   const ease=u=>{u=clamp(u,0,1)*200;const i=Math.min(199,Math.floor(u));return(TRAVEL[i]+(TRAVEL[i+1]-TRAVEL[i])*(u-i))/TRAVEL[200]};
+  // he has fallen: only the clip and his coat still move
+  function down(dt){fallen.t+=dt;vel.multiplyScalar(1-damp(7,dt));pos.addScaledVector(vel,dt);solids();jolt*=1-damp(9,dt);rig.root.position.copy(pos);rig.fall(fallen.t);rig.cloth(dt,true);if(fallen.t>.62&&fallen.t-dt<=.62)say('fall');shots.update(dt,enemies.list);enemies.update(dt,pos,true,true)}
   function play(dt){
+    if(fallen)return down(dt);
     ray.setFromCamera(mouse,cam);ray.ray.intersectPlane(ground,aim)||0;lock=over();if(lock)aim.set(lock.pos.x,0,lock.pos.z);const dx=aim.x-pos.x,dz=aim.z-pos.z,dist=Math.hypot(dx,dz);if(dist>.35)aimYaw=Math.atan2(dx,dz);
     let ix=0,iy=0;for(const k of keys)if(MOVE[k]){ix+=MOVE[k][0];iy+=MOVE[k][1]}if(input.stick){ix+=input.stick.x;iy+=input.stick.y}
     wish.set(0,0,0).addScaledVector(CR,ix).addScaledVector(CD,iy);if(stun>0)wish.set(0,0,0);const wl=wish.length();if(wl>1)wish.divideScalar(wl);
@@ -68,9 +71,10 @@ export function createPlayer({W,input,rig,enemies,marker}){
   }
   const tmp=new V(),tv0=new V(),pv=new V(),lean=new V(),leanV=new V();let sink=0,sinkV=0,jolt=0,spin=0,phi=0,carry=0,brisk=false,spr=0,haste=1;
 
-  bus.on('attack.hit',e=>{if(e.to!=='player'||safe>0||W.view)return;safe=HURT.safe;stun=HURT.stun;wounds++;stopAct();roll=null;want=0;vel.copy(e.dir).multiplyScalar(HURT.push);leanV.addScaledVector(e.dir,HURT.lean);jolt=.05;bus.emit('damage',{to:'player',by:e.by,pos,dir:e.dir})});
+  bus.on('attack.hit',e=>{if(e.to!=='player'||safe>0||W.view||fallen)return;safe=HURT.safe;stun=HURT.stun;wounds++;stopAct();roll=null;want=0;vel.copy(e.dir).multiplyScalar(HURT.push);leanV.addScaledVector(e.dir,HURT.lean);jolt=.05;bus.emit('damage',{to:'player',by:e.by,pos,dir:e.dir,amount:e.amount,type:e.type})});
   return{pos,vel,shots,update:play,aimFrom,socket:(name,out)=>rig.socket(name,out),
-    act(a){if(act||roll||rollW>.35||stun>0||W.view)return false;act={...a,t:0,done:false};aimed=Math.max(aimed,.12);return true},
+    fall(){stopAct();fallen={t:0};roll=null;rollW=0;marker.show(false)},revive(x,z){fallen=null;pos.set(x,0,z);yaw=aimYaw=.7;torso=head=0;safe=1.5;aimed=0;marker.show(true);this.reset()},get fallen(){return!!fallen},
+    act(a){if(fallen||act||roll||rollW>.35||stun>0||W.view)return false;act={...a,t:0,done:false};aimed=Math.max(aimed,.12);return true},
     dodge(){want=FEEL.buffer},shoot(){shotAsk=CROSSBOW.ask},
     press(id){trigger=id;shotAsk=CROSSBOW.ask},release(id){if(id===undefined||id===trigger)trigger=null},
     // standing still with nothing going on, for when the viewer opens or closes

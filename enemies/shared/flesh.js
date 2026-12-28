@@ -2,6 +2,7 @@ import * as THREE from 'three';
 // Skin shared by both enemies: vertex colour, woven grain, a cool edge light, a flash when struck, and burning away.
 export function flesh(gone,sting,{roughness=.93,gain=1.55,grain=.56}={}){
   const M=new THREE.MeshStandardMaterial({vertexColors:true,roughness,side:THREE.DoubleSide,color:0xffffff,envMapIntensity:.6});
+    M.customProgramCacheKey=()=>'flesh '+gain+' '+grain; // the numbers below are written into the shader, so each kind needs its own
     M.onBeforeCompile=s=>{Object.assign(s.uniforms,{gone,sting});s.vertexShader='varying vec3 vO;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvO=(bindMatrix*vec4(position,1.)).xyz;');
       s.fragmentShader='varying vec3 vO;uniform float gone,sting;float fh(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}float fn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(fh(i),fh(i+vec3(1,0,0)),f.x),mix(fh(i+vec3(0,1,0)),fh(i+vec3(1,1,0)),f.x),f.y),mix(mix(fh(i+vec3(0,0,1)),fh(i+vec3(1,0,1)),f.x),mix(fh(i+vec3(0,1,1)),fh(i+vec3(1,1,1)),f.x),f.y),f.z);}\n'+s.fragmentShader
         .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nfloat fd=fn(vO*9.)*.62+fn(vO*27.)*.38,fe=fd-gone*1.02;if(gone>.001&&fe<0.)discard;')

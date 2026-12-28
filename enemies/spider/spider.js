@@ -6,7 +6,8 @@ import {flesh} from '../shared/flesh.js';
 import {moves} from '../shared/moves.js';
 const V=THREE.Vector3,Q=THREE.Quaternion,X=new V(1,0,0),Y=new V(0,1,0),Z=new V(0,0,1);
 // ---- every number that shapes how it fights
-export const SPIDER={hp:3,speed:4.5,turn:9,ring:2.8,near:.9,far:4.2,tell:.46,air:.36,leap:3.8,bite:.78,arc:1.1,rest:1.0,lead:.40,first:11,again:7,recover:.85};
+export const SPIDER={hp:30,damage:15,takes:{}, // takes: how much more or less it suffers from a kind of damage
+  speed:4.5,turn:9,ring:2.8,near:.9,far:4.2,tell:.46,air:.36,leap:3.8,bite:.78,arc:1.1,rest:1.0,lead:.40,first:11,again:7,recover:.85};
 const HZ=.36,L1=.37,L2=.41,LEASH=19;
 const va=new V,vb=new V,vc=new V,vd=new V,ve=new V,qa=new Q,qb=new Q,qc=new Q,ma=new THREE.Matrix4;
 const sm=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
@@ -32,13 +33,13 @@ export class Spider{
   say(name,more){this.bus.emit(name,{by:'spider',pos:this.pos,...more})}
   show(on){this.root.visible=on&&this.state!=='off'&&this.state!=='wait';if(!on)this.thread.visible=false}
   wake(){if(this.state==='off'){this.state='wait';this.wait=SPIDER.first}}
-  clear(){this.state='wait';this.wait=SPIDER.again;this.root.visible=this.thread.visible=false}
+  clear(){this.root.visible=this.thread.visible=false;if(this.loop){this.state='wait';this.wait=SPIDER.again}else{this.state='off';this.left(this)}}
   basis(d,n,out){ve.copy(n).addScaledVector(d,-n.dot(d)).normalize();vd.crossVectors(ve,d);ma.makeBasis(d,vd,ve);return out.setFromRotationMatrix(ma)}
-  spawn(p){const s=L.spot(p,2.8,5);if(!s){this.wait=1;return}this.lost=0;this.pos.set(s[0],0,s[1]);this.yaw=Math.atan2(p.x-this.pos.x,p.z-this.pos.z);
+  spawn(p,at){const s=at||L.spot(p,2.8,5);if(!s){this.wait=1;return}this.lost=0;this.pos.set(s[0],0,s[1]);this.yaw=Math.atan2(p.x-this.pos.x,p.z-this.pos.z);
     this.hp=this.max;this.state='drop';this.t=0;this.vel.set(0,0,0);this.push.set(0,0,0);this.pv.set(0,0,0);this.gone.value=0;this.hop=7;this.pitch=this.rollA=this.curl=this.rise=0;this.h=HZ;this.root.visible=true;this.rest=1.1;this.landed=false;for(const l of this.legs)l.t=-1;this.say('spawn')}
-  hurt(dir,amount=1,type){if(!this.alive)return false;this.hp-=amount;this.sting.value=1;this.push.copy(dir).multiplyScalar(4.2);
+  hurt(dir,amount=1,type){if(!this.alive)return false;this.hp-=amount*(SPIDER.takes[type]??1);this.sting.value=1;this.push.copy(dir).multiplyScalar(4.2);
     if(this.hp<=0){this.state='dead';this.t=0;this.kills++;this.hop0=this.hop}else{if(this.state==='tell'){this.state='stalk';this.rest=.7;this.pause=.12}}
-    const dead=this.hp<=0;this.say('damage',{to:'spider',by:'player',dir,amount,type,dead,height:this.hop});if(dead)this.say('death');return true}
+    const dead=this.hp<=0;this.say('damage',{to:'spider',by:'player',dir,amount,type,dead,height:this.hop});if(dead)this.say('death',{to:'spider',who:this});return true}
   solids(p){const q=this.state==='leap'?{x:99,z:99}:p;for(let i=0;i<3;i++)moves.solids.call(this,q)} // a few passes, because some obstacles overlap
   room(x,z,m=.36){return L.room(x,z,m)}
   open(ax,az,bx,bz,m){return L.open(ax,az,bx,bz,m)}
@@ -56,16 +57,16 @@ export class Spider{
     let wx=0,wz=0,ht=HZ+.012*Math.sin(this.time*2.6),pt=0,air=0,gone=0,front=0,acc=20;const face=k=>{this.yaw+=clamp(off*damp(14,dt),-SPIDER.turn*k*dt,SPIDER.turn*k*dt)};
     if(this.state==='drop'){const u=this.t;this.hop=u<.80?7*Math.pow(1-u/.80,1.6)+1.05*Math.min(1,u/.6):u<1.0?1.05:Math.max(0,1.05-.5*22*(u-1)*(u-1));pt=u<1?.55:0;air=1;this.rollA=u<1?.10*Math.sin(u*9):0;if(u<1)this.yaw+=wrap(off)*damp(3,dt);
       if(u>1&&this.hop<=0&&!this.landed){this.landed=true;this.h=.20;this.say('land',{after:'thread'});this.plant()}if(this.landed)air=0;if(u>1.5){this.state='stalk';this.pick(p)}}
-    else if(this.state==='stalk'){face(1);if((this.lost=far>LEASH?this.lost+dt:0)>1.5){this.clear();this.wait=2.5;return}
+    else if(this.state==='stalk'){face(1);if((this.lost=far>LEASH?this.lost+dt:0)>1.5){this.clear();if(this.loop)this.wait=2.5;return}
       if(this.pause>0){this.pause-=dt;if(this.pause<=0)this.pick(p)}
       else{this.burst-=dt;const n=L.follow(this.path,this.pos.x,this.pos.z,this.goal.x,this.goal.z),gx=this.goal.x-this.pos.x,gz=this.goal.z-this.pos.z,g=Math.hypot(gx,gz),a=n?Math.atan2(n[0]-this.pos.x,n[1]-this.pos.z):Math.atan2(gx,gz),s=SPIDER.speed*clamp(g/.5,.3,1);wx=Math.sin(a)*s;wz=Math.cos(a)*s;if(g<.2||this.burst<=0){this.pause=far>SPIDER.far+1?.04:.12+Math.random()*.38;wx=wz=0}}
-      if(this.rest<=0&&this.turnTo.t<=0&&Math.abs(off)<.4&&this.jump(this.pos.x,this.pos.z,p)){this.state='tell';this.t=0;this.turnTo.t=1.5;this.say('attack.start')}}
+      if(this.rest<=0&&this.turnTo.t<=0&&Math.abs(off)<.4&&this.jump(this.pos.x,this.pos.z,p)){this.state='tell';this.t=0;this.turnTo.t=1.5*this.turnTo.pace;this.say('attack.start')}}
     else if(this.state==='tell'){const k=sm(0,.22,this.t);const q=this.mark_??=new V;q.set(p.x+this.pv_.x*SPIDER.lead,0,p.z+this.pv_.z*SPIDER.lead);if(this.t<SPIDER.tell-.06)this.yaw+=clamp(wrap(Math.atan2(q.x-this.pos.x,q.z-this.pos.z)-this.yaw)*damp(18,dt),-8*dt,8*dt);ht=HZ-.10*k;pt=-.42*k;front=k;acc=30;if(this.t>=SPIDER.tell&&!(this.len=this.jump(this.pos.x,this.pos.z,q)||this.jump(this.pos.x,this.pos.z,p)||(far>=SPIDER.far?this.reachOut(far):0))){this.state='stalk';this.rest=.3;this.pick(p)}
       else if(this.t>=SPIDER.tell){this.state='leap';this.t=0;this.did=false;this.say('attack.dash')}} // the aim is set just before it jumps
     else if(this.state==='leap'){const u=clamp(this.t/SPIDER.air,0,1),s=this.len*dt/SPIDER.air;this.pos.x+=Math.sin(this.yaw)*s;this.pos.z+=Math.cos(this.yaw)*s;this.hop=(.32+.14*this.len)*4*u*(1-u);air=1;pt=-.45+.8*u;front=1-u;
-      if(!this.did&&u>.55&&far<SPIDER.bite&&Math.abs(off)<SPIDER.arc&&!rolling){this.did=true;this.say('attack.hit',{to:'player',dir:this.d.set(dx/(far||1),0,dz/(far||1))})}
+      if(!this.did&&u>.55&&far<SPIDER.bite&&Math.abs(off)<SPIDER.arc&&!rolling){this.did=true;this.say('attack.hit',{to:'player',amount:SPIDER.damage,type:'physical',dir:this.d.set(dx/(far||1),0,dz/(far||1))})}
       if(u>=1){this.state='recover';this.t=0;this.hop=0;this.h=.20;this.vel.set(0,0,0);this.say('land',{after:'leap'});this.plant()}}
-    else if(this.state==='recover'){if(!this.did&&this.t<.07&&far<SPIDER.bite&&Math.abs(off)<SPIDER.arc&&!rolling){this.did=true;this.say('attack.hit',{to:'player',dir:this.d.set(dx/(far||1),0,dz/(far||1))})}if(this.t>.35)face(.4);if(this.t>SPIDER.recover){this.state='stalk';this.rest=SPIDER.rest*(.8+Math.random()*.6);this.pick(p)}}
+    else if(this.state==='recover'){if(!this.did&&this.t<.07&&far<SPIDER.bite&&Math.abs(off)<SPIDER.arc&&!rolling){this.did=true;this.say('attack.hit',{to:'player',amount:SPIDER.damage,type:'physical',dir:this.d.set(dx/(far||1),0,dz/(far||1))})}if(this.t>.35)face(.4);if(this.t>SPIDER.recover){this.state='stalk';this.rest=SPIDER.rest*(.8+Math.random()*.6);this.pick(p)}}
     else if(this.state==='dead'){const u=clamp(this.t/.42,0,1);air=1;this.rollA=Math.PI*sm(0,1,u);this.hop=Math.max(0,this.hop0*(1-u)+.55*Math.sin(Math.PI*u))-.10*sm(.7,1,u);this.curl=sm(.15,.95,this.t);ht=HZ;gone=clamp((this.t-1.2)/1.2,0,1);if(u>=1&&this.t-dt<.42){this.say('fall')}if(this.t>1.2&&this.t-dt<=1.2)this.say('burn.start');if(this.t>2.45){this.clear();return}}
     // body
     const s=vb.set(wx,0,wz).sub(this.vel),m=s.length(),st=acc*dt;if(m>st)s.multiplyScalar(st/m);if(!air)this.vel.add(s);else this.vel.multiplyScalar(1-damp(20,dt));

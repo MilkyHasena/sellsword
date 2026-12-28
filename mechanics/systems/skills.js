@@ -24,6 +24,6 @@ export function createSkills({bus,player,enemies},defs){
     can:s=>mana.now>=s.def.cost.mana,
     // a key or button for a skill went down or up; held down, it is used again as soon as it is ready
     press(k){const s=find(k);if(!s)return false;s.ask=.25;s.held=true;return true},release(k){const s=find(k);if(s)s.held=false},letGo(){for(const s of list){s.held=false;s.ask=0}},
-    reset(){this.letGo();shots.clear()},
+    reset(){this.letGo();shots.clear()},refill(){mana.now=mana.max;for(const s of list)s.cool=0},
     update(dt){mana.now=Math.min(mana.max,mana.now+MANA.regen*dt);shots.update(dt,enemies.list);
       for(const s of list){s.cool=Math.max(0,s.cool-dt);s.ask-=dt;if((s.held||s.ask>0)&&s.cool<=0&&mana.now>=s.def.cost.mana)use(s)}}}}

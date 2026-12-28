@@ -23,7 +23,9 @@ export class Rig{
   }
   clear(){for(const k in this.act)this.act[k].setEffectiveWeight(0)}
   // Sample a weighted set of clips at explicit times; everything is phase driven, so the mixer never free-runs.
-  sample(list){this.clear();let s=0;for(const l of list)s+=l[2];for(const[a,t,w]of list){a.setEffectiveWeight(w/s);a.time=t}
+  // the fall, taking over from whatever he was doing
+  fall(t){const a=this.act.Death,k=clamp(t/.10,0,1);this.over=null;this.drop=0;if(!t||!this.from)this.from=this.last;this.sample([...(k<1?this.from.map(([a,t,w])=>[a,t,w*(1-k)]):[]),[a,Math.min(t,a.getClip().duration-1e-3),k+1e-4]]);if(k>=1)this.from=null}
+  sample(list){this.clear();if(!list.some(l=>l[0]===this.act.Death)){this.last=list;this.from=null}let s=0;for(const l of list)s+=l[2];for(const[a,t,w]of list){a.setEffectiveWeight(w/s);a.time=t}
     const o=this.over;if(o&&o.k>.001){const a=this.act[o.clip];a.setEffectiveWeight(Math.min(o.k,.9998)/(1-Math.min(o.k,.9998)));a.time=Math.min(o.time,a.getClip().duration-1e-3)}
     this.mixer.update(0);this.model.updateMatrixWorld(true)}
   locomotion(dt,speed,phi,rollT,rollW){

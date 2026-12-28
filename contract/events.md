@@ -14,11 +14,14 @@ One part of the game announces what happened. Others react. The code is `contrac
 | `dodge.start` `dodge.tumble` `dodge.land` | player | `by pos` | Push-off, shoulder on the ground, feet down |
 | `attack.start` | player, enemies | `by pos` and `dir` for the player | A shot leaves, or an enemy begins its warning |
 | `attack.dash` | enemies | `by pos` | It commits and lunges or leaps |
-| `attack.hit` | enemies | `by to pos dir` | It reached him. **Not damage yet:** `mechanics/` decides that |
+| `attack.hit` | enemies | `by to pos dir amount type` | It reached him. **Not damage yet:** `mechanics/` decides that |
 | `shot.hit` | shots | `by what pos dir` | A shot struck `flesh` or `stone` |
 | `damage` | mechanics for the player, each enemy for itself | `by to pos dir`, `dead`, `height` | Someone was hurt |
-| `death` | enemies | `by to pos` | It is finished |
-| `spawn` `rising` `land` `call` `fall` `burning` `burn.start` | enemies | `by pos`, `after` | Arriving, calling out, collapsing, turning to ash |
+| `death` | enemies, mechanics for the player | `by to pos`, `who` for an enemy | It is finished |
+| `heal` `flask.fill` | mechanics | `to pos` | He drank, or enough kills filled one use of the flask |
+| `pack.clear` | enemies | `pack pos` | The last one of a pack is gone |
+| `level.clear` | enemies | `time` | Every pack is gone |
+| `spawn` `rising` `land` `call` `fall` `burning` `burn.start` | enemies (`fall` also the player) | `by pos`, `after` | Arriving, calling out, collapsing, turning to ash |
 
 | `skill.start` | mechanics | `by skill cast pos at time` | A skill begins. `at(out)` gives the hand's place, `time` is how long until the release |
 | `skill.release` | mechanics | `by skill cast pos dir shot` | It leaves the hand. `shot` is the flying thing: follow its `p` while its `l` is above 0 |
@@ -28,5 +31,7 @@ One part of the game announces what happened. Others react. The code is `contrac
 `skill` is the whole data file, and `cast` is a number that tells one use from the next. `damage` also carries `amount` and `type`.
 
 `preview: true` marks events from the character viewer. They are heard but raise no dust.
+
+`type` is the kind of damage: `physical` or `fire`. Each enemy's `takes` says which kinds hurt it more or less.
 
 **New event?** Add it to this table in the same change. `python make.py check` looks for events that are missing here.
