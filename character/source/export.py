@@ -2,6 +2,7 @@ from root import S
 import os
 import sys
 from clips import *
+from outfit import split,SLOTS
 bpy.ops.wm.open_mainfile(filepath=S+'/out/packed.blend')
 rng=np.random.default_rng(1)
 # per-strand hair tint as vertex colour
@@ -20,11 +21,17 @@ for v in _b.data.vertices:
     for g in cw: d=g.weight*(1-k); g.weight-=d; mv+=d
     _pv.add([v.index],mv,'ADD'); _n+=1
 print('skirt verts reweighted',_n)
+# into slots: the body stays with the character, the rest becomes the first outfit
+for nm in('atlasA','atlasB'): split(bpy.data.objects[nm])
+h=bpy.data.objects['hair']; tp=np.empty(len(h.data.polygons),int); h.data.attributes['top'].data.foreach_get('value',tp); h.data.attributes.new('slot','INT','FACE').data.foreach_set('value',tp.tolist()); h.data.attributes.remove(h.data.attributes['top']); split(h,lambda k:('hair_face','hair_top')[k])
 o=rigup(); bake(o); o.animation_data.action=bpy.data.actions['Idle']
 meta={'clips':{n:{'T':T,'loop':l} for n,(f,T,l) in clips().items()},'walk':{n:dict(zip(('v','T'),params(p)),phi=p) for n,p in DIRS},'ds':.61}
 json.dump(meta,open(S+'/out/meta.json','w'))
 bpy.context.scene.frame_set(0)
-bpy.ops.export_scene.gltf(filepath=S+'/out/mercenary.glb',export_animations=True,export_animation_mode='ACTIONS',export_force_sampling=True,export_optimize_animation_size=True,export_yup=True,export_vertex_color='ACTIVE',export_skins=True,export_influence_nb=4,export_frame_range=False,export_anim_single_armature=True)
+BODY=[q for q in bpy.data.objects if q.type=='MESH' and q.name.startswith(('body__','hair_'))]; WORN=[q for q in bpy.data.objects if q.type=='MESH' and q not in BODY]; print('body',[q.name for q in BODY],'worn',[q.name for q in WORN])
+def only(L): bpy.ops.object.select_all(action='DESELECT'); [q.select_set(True) for q in [*L,o]]
+only(WORN); bpy.ops.export_scene.gltf(filepath=S+'/out/sellsword.glb',export_animations=False,export_yup=True,export_skins=True,export_influence_nb=4,use_selection=True)
+only(BODY); bpy.ops.export_scene.gltf(filepath=S+'/out/mercenary.glb',use_selection=True,export_animations=True,export_animation_mode='ACTIONS',export_force_sampling=True,export_optimize_animation_size=True,export_yup=True,export_vertex_color='ACTIVE',export_skins=True,export_influence_nb=4,export_frame_range=False,export_anim_single_armature=True)
 
 # Ready-to-open Blender file: rig, all clips and the baked textures (read from ../out).
 def _mat(m,a):
@@ -35,7 +42,7 @@ def _mat(m,a):
     n=N('ShaderNodeNormalMap'); t.links.new(im('nor','Non-Color').outputs[0],n.inputs['Color']); t.links.new(n.outputs[0],b.inputs['Normal'])
 if all(os.path.exists(f'{S}/out/{a}_{k}.png') for a in 'AB' for k in('col','orm','nor')):
     for a in 'AB': _mat(bpy.data.materials['atlas'+a],a)
-    for m in bpy.data.objects['hair'].data.materials:
+    for m in bpy.data.objects['hair_top__hair'].data.materials:
         m.use_nodes=True; b=next(n for n in m.node_tree.nodes if n.type=='BSDF_PRINCIPLED'); b.inputs['Base Color'].default_value=(.047,.023,.013,1); b.inputs['Roughness'].default_value=.55
     os.makedirs(S+'/blender',exist_ok=True); bpy.context.scene.render.fps=60; bpy.context.scene.frame_end=240
     bpy.ops.wm.save_as_mainfile(filepath=S+'/blender/mercenary_rigged.blend',relative_remap=True); bpy.ops.file.make_paths_relative(); bpy.ops.wm.save_mainfile()

@@ -1,0 +1,15 @@
+{
+  "slots": { "head": "Head", "chest": "Chest", "hands": "Hands", "legs": "Legs", "feet": "Feet", "back": "Back" },
+  "bare": "linen",
+  "start": "sellsword",
+  "outfits": {
+    "sellsword": { "name": "Sellsword", "model": "sellsword", "texture": "character",
+      "items": { "chest": "Worn leather coat", "hands": "Bracers and gloves", "legs": "Knee-plated trousers", "feet": "Strapped boots", "back": "Red scarf" } },
+    "warden": { "name": "Warden", "model": "warden", "texture": "warden",
+      "items": { "head": "Open helm", "chest": "Breastplate and tabard", "hands": "Steel gauntlets", "legs": "Quilted hose", "feet": "Greaves", "back": "Blue cape" },
+      "hides": { "head": ["hair_top"] },
+      "hangs": { "back": { "grav": 13, "drag": 1.7, "k": 34 } } },
+    "linen": { "name": "Linen", "model": "linen", "texture": "linen",
+      "items": { "chest": "Linen shirt", "hands": "Bare hands", "legs": "Linen breeches", "feet": "Bare feet" } }
+  }
+}

@@ -4,8 +4,8 @@ His body, skeleton, clips, foot planting and coat physics.
 
 | Where | What |
 |---|---|
-| `source/build.py` | Body, clothes, hair and gear as geometry. **Clothes are still made here** until stage 4 of the plan |
-| `source/mats.py`, `bake.py`, `pack.py` | Colours and wear, baked to textures |
+| `source/build.py` | Body, hair, and the first outfit, `sellsword` |
+| `source/pack.py`, `bake.py` | Sorts the pieces into slots, lays out and bakes the textures. Colours are in `tools/blender/mats.py` |
 | `source/clips.py` | Idle, turns, dodge, casting, the fall. Walk, jog and sprint are in `tools/blender/motion.py`, because the husk shares them |
 | `source/blender/mercenary_rigged.blend` | The finished character, to open in Blender 5.3 or newer. Rebuilding overwrites it |
 | `export/` | What the game loads: model, textures, `rig.js` (blending, foot planting, coat), `gaits.js` (speeds), `clips.js` (clips skills can ask for), `hero.js` (materials) |

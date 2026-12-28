@@ -9,5 +9,6 @@ dist/
 **/source/out/[a-z]*.png
 **/source/out/meta.json
 **/source/out/geo.blend
+clothes/source/out/
 environment/kit/out/*.glb
 tools/tests/out/

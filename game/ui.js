@@ -26,6 +26,17 @@ export function createSkillBar({skills,life,wake,canvas}){
   const b=[...$('skills').querySelectorAll('.skill:not(#flask)')];$('flask').onpointerdown=e=>{e.preventDefault();life.drink();canvas.focus()};
   b.forEach((q,i)=>{const id=skills.list[i].def.id;q.onpointerdown=e=>{e.preventDefault();q.setPointerCapture?.(e.pointerId);skills.press(id);wake()};q.onpointerup=q.onpointercancel=()=>{skills.release(id);canvas.focus()};q.oncontextmenu=e=>e.preventDefault()});
   return{update(){skills.list.forEach((s,i)=>{b[i].classList.toggle('dry',!skills.can(s));b[i].lastElementChild.style.height=100*s.cool/s.def.cooldown+'%'})}}}
+// The wardrobe: a whole outfit at once, or piece by piece. It stays open while you play.
+export function createWardrobePanel({wardrobe,canvas}){const box=$('wardrobe'),D=wardrobe.data;let busy=0;if(innerWidth<=640)$('mix').open=false;
+  const save=()=>{try{localStorage.setItem('sellsword-worn',JSON.stringify(wardrobe.on))}catch{}};
+  const draw=()=>{$('outfits').innerHTML=Object.entries(D.outfits).map(([id,o])=>`<button type="button" data-o="${id}" aria-pressed="${wardrobe.slots.every(s=>(wardrobe.on[s]||null)===(o.items[s]?id:D.outfits[D.bare].items[s]?D.bare:null))}">${o.name}</button>`).join('');
+    $('pieces').innerHTML=wardrobe.slots.map(s=>`<label>${D.slots[s]}<select data-s="${s}">${wardrobe.choices(s).map(id=>`<option value="${id||''}"${(wardrobe.on[s]||null)===id?' selected':''}>${wardrobe.name(s,id)}</option>`).join('')}</select></label>`).join('');$('fitting').textContent=busy?'Fetching…':''};
+  const go=async f=>{busy++;draw();try{await f();save()}catch(e){console.warn(e);$('fitting').textContent='That outfit did not load. Try again.';busy--;return}busy--;draw()};
+  $('outfits').onclick=e=>{const id=e.target.dataset.o;if(id)go(()=>wardrobe.dress(id)).then(()=>canvas.focus())};
+  $('pieces').onchange=e=>{const s=e.target.dataset.s;go(()=>wardrobe.wear(s,e.target.value||null)).then(()=>canvas.focus())};
+  const open=v=>{box.hidden=!v;$('dressing').setAttribute('aria-pressed',v);if(v)draw();canvas.focus()};$('dressing').onclick=()=>open(box.hidden);
+  addEventListener('keydown',e=>{if(e.code==='KeyC'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey)open(box.hidden)});draw();
+  return{draw,saved(){try{const v=JSON.parse(localStorage.getItem('sellsword-worn'));return v&&typeof v==='object'?v:null}catch{return null}}}}
 // The speed sliders and the sound switch.
 export function createSwitches({W,rig,snd}){const canvas=W.renderer.domElement;
   // Jog and sprint speed: 100% is how the clips were made. Both are remembered in this browser. The shooting walk is fixed.

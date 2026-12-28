@@ -18,7 +18,7 @@ The rules that make the workshops fit together. Changing anything here is a deci
 | Workshop | May import from |
 |---|---|
 | `character/` | contract (its viewer also reads `mechanics/numbers.js`) |
-| `weapons/` | contract |
+| `weapons/`, `clothes/` | contract |
 | `environment/` | contract |
 | `enemies/` | contract, environment |
 | `fx/` | contract, environment |

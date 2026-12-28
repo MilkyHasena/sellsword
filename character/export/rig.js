@@ -50,6 +50,8 @@ export class Rig{
   lean(l,w){const a=l.length()*w,b=this.b;this.tilt(b.spine_01,l,a*.6);this.tilt(b.spine_02,l,a*.4);this.tilt(b.neck_01,l,-a*.45)}
   // where a socket from contract/sockets.json is right now
   socket(name,out){const s=this.sockets[name],b=this.b[s.bone];return b.localToWorld(out.fromArray(s.offset||[0,0,0]))}
+  // how what he wears on his back moves: weight and air drag, or nothing for the light scarf
+  hang(o){const c=this.chains[this.coat.length];this.light??={grav:c.grav,drag:c.drag,k:c.k};Object.assign(c,this.light,o)}
   reset(){this.fresh=true;for(const f of this.feet){f.held=false;f.step=-1;f.corr.set(0,0,0);f.yaw=0}}
   plant(){for(const f of this.feet){f.held=false;f.step=-1}}
   aim(torso,head,pitch,w){
@@ -122,8 +124,9 @@ export class Rig{
     for(const c of this.cap){c.a.getWorldPosition(c.A);c.c.getWorldPosition(c.C)}
     // rest targets for this frame
     for(const ch of this.chains)for(const e of ch.j){e.b.getWorldPosition(tv);e.b.getWorldQuaternion(tq);e.rest.copy(AY).applyQuaternion(tq).multiplyScalar(e.len).add(tv);if(this.fresh){e.s=null;e.p.copy(e.rest);e.v.set(0,0,0)}}
-    this.fresh=false;this.acc=Math.min(this.acc+dt,.05);const h=1/120;
-    this.pel??=new V;this.pp??=new V;this.pv??=new V;this.b.pelvis.getWorldPosition(this.pel);this.pv.copy(this.pel).sub(this.pp);if(this.pv.length()>.4){for(const ch of this.chains)for(const e of ch.j)e.p.add(this.pv);this.pv.set(0,0,0)}else this.pv.divideScalar(Math.max(dt,.001));this.pp.copy(this.pel);
+    const anew=this.fresh;this.fresh=false;this.acc=Math.min(this.acc+dt,.05);const h=1/120;
+    this.pel??=new V;this.pp??=new V;this.pv??=new V;this.b.pelvis.getWorldPosition(this.pel);if(anew)this.pp.copy(this.pel); // just laid in place, so there is no movement to follow
+    this.pv.copy(this.pel).sub(this.pp);if(this.pv.length()>.4){for(const ch of this.chains)for(const e of ch.j)e.p.add(this.pv);this.pv.set(0,0,0)}else this.pv.divideScalar(Math.max(dt,.001));this.pp.copy(this.pel);
     for(const ch of this.chains){let o=ch.j[0].b.getWorldPosition(ch.o??=new V);for(const e of ch.j){(e.rd??=new V).copy(e.rest).sub(o).normalize();o=e.rest}}
     while(this.acc>=h){this.acc-=h;this.wind+=h;
       for(const ch of this.chains){const w=ch.k<100?.55*(Math.sin(this.wind*1.3)+.6*Math.sin(this.wind*2.9+1)):0;const dr=Math.exp(-ch.drag*h);

@@ -5,6 +5,10 @@
    "limit": 100000,
    "most": 260000
   },
+  "clothes/export/*.glb": {
+   "limit": 60000,
+   "most": 125000
+  },
   "enemies/*/export/*.glb": {
    "limit": 15000,
    "most": 95000

@@ -9,12 +9,12 @@
 
 ## Where the project stands today
 
-**Stages 0 to 3 are done.** The source is on GitHub, the code is split into the folders below, Fire Bolt runs from a single data file, and the level can be won or lost against seven packs of enemies.
+**Stages 0 to 4 are done.** The source is on GitHub, the code is split into the folders below, Fire Bolt runs from a single data file, and the level can be won or lost against seven packs of enemies. He has three outfits, and any piece can be swapped while playing.
 
 | Area | Today | Next |
 |---|---|---|
 | Character | Own folder, 93 bones, 23 clips | Lighter hair, to save triangles |
-| Clothes | Folder ready, but still built into the body | Split in stage 4 |
+| Clothes | Six slots, three outfits, swapped in the game | Item stats in stage 6 |
 | Weapons | Handling numbers in `weapons/data/`, shape still part of the body | More types in stage 5 |
 | Enemies | One folder each, under 15,000 triangles, 21 bodies for packs | More kinds in stage 7 |
 | Environment | 38 pieces plus a placement plan | A second level in stage 7 |
@@ -156,7 +156,7 @@ all of them -> game
 | **1. Separate** (done) | Move the current code into the folders above, add events. No new features | The game plays exactly as today and all tests pass |
 | **2. Prove it** (done) | One complete skill (Fire Bolt) through every workshop | It exists as a data file, with no special code |
 | **3. Fight basics** (done) | Health, death and restart, damage types, 10 to 20 light enemies at once | A fight can be won and lost |
-| **4. Clothes** | Split the body from the outfit, then make a second outfit | Outfits swap while playing |
+| **4. Clothes** (done) | Split the body from the outfit, then make a second outfit | Outfits swap while playing |
 | **5. Weapon types** | A second fighting style with its own clips | Swapping changes how he moves and attacks |
 | **6. Loot** | Drops, inventory, stats on items | An item changes how you play |
 | **7. Content** | More skills, enemies and a second level | Now several workshops can run side by side |

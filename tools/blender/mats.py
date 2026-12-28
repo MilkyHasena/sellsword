@@ -1,7 +1,7 @@
 from root import S
 import sys,os
 import bpy,json,math,numpy as np
-J=json.load(open(S+'/out/rig.json'))['J']
+J=json.load(open(S+'/out/'+os.environ.get('RIG','rig.json')))['J']
 class N:
     def __init__(s,t): s.t=t; s.n=t.nodes; s.g=s.new('ShaderNodeNewGeometry'); s.P=s.g.outputs['Position']
     def new(s,k,**a):
@@ -62,12 +62,15 @@ def surf(k,n):
         c=n.mix(ru,c,n.mix(fine,(.055,.030,.018),(.17,.075,.032)) if st else (.05,.045,.03))
         met=n.m('SUBTRACT',1,n.m('MULTIPLY',ru,.75)); r=n.m('ADD',n.rng(n.noise(45,6,.7),.3,.7,.40,.60),n.m('MULTIPLY',ru,.35))
         h=n.m('ADD',n.m('ADD',n.m('MULTIPLY',n.rng(n.vor(26),.0,.42),.0016),n.m('MULTIPLY',n.rng(n.noise(11,2),.60,.74),-.006)),n.m('ADD',n.m('MULTIPLY',ru,.0006),n.m('MULTIPLY',scr,-.0003)))
-    elif k in('trouser','scarf','vest'):
-        a,b={'trouser':((.046,.045,.040),(.020,.020,.019)),'scarf':((.205,.016,.013),(.075,.008,.008)),'vest':((.175,.155,.118),(.080,.070,.052))}[k]
+    elif k=='mail': # rows of small rings
+        q=math.pi/.0085; a1=n.m('ABSOLUTE',n.m('SINE',n.m('MULTIPLY',n.m('ADD',n.m('ADD',x,y),z),q))); a2=n.m('ABSOLUTE',n.m('SINE',n.m('MULTIPLY',n.m('SUBTRACT',n.m('ADD',x,y),z),q))); d=n.m('MULTIPLY',a1,a2)
+        c=n.mix(n.rng(d,.15,.75),(.020,.021,.024),(.21,.215,.225)); c=n.mix(n.m('MULTIPLY',n.rng(n.noise(18,6,.7),.52,.70),.6),c,(.09,.050,.030)); c=n.mix(n.rng(cav,.8,.35),c,(.012,.012,.014)); met=n.rng(d,.1,.5,.2,.9); r=n.m('ADD',.42,n.m('MULTIPLY',n.rng(big,.4,.7),.25)); h=n.m('MULTIPLY',d,.0022)
+    elif k in('trouser','scarf','vest','quilt','tabard','trim','linen'):
+        a,b={'trouser':((.046,.045,.040),(.020,.020,.019)),'scarf':((.205,.016,.013),(.075,.008,.008)),'vest':((.175,.155,.118),(.080,.070,.052)),'quilt':((.060,.062,.070),(.026,.027,.032)),'tabard':((.020,.062,.115),(.008,.024,.048)),'trim':((.42,.35,.23),(.20,.16,.10)),'linen':((.30,.265,.205),(.155,.130,.095))}[k]
         c=n.mix(n.rng(big,.3,.7),b,a); c=n.mix(n.m('MULTIPLY',n.rng(n.noise(45,6,.7),.45,.7),.4),c,b)
         w1=n.m('SINE',n.m('MULTIPLY',n.m('ADD',z,n.m('MULTIPLY',mid,.004)),1500)); w2=n.m('SINE',n.m('MULTIPLY',n.m('ADD',n.m('ADD',x,y),n.m('MULTIPLY',mid,.004)),1500)); wv=n.m('MULTIPLY',w1,w2)
         c=n.mix(n.m('MULTIPLY',n.rng(wv,.2,-1),.35),c,tuple(q*.5 for q in b)); h=n.m('ADD',n.m('MULTIPLY',wv,.00022),n.m('MULTIPLY',mid,.002)); r=.88
-        if k=='vest':
+        if k in('vest','quilt'):
             q=math.pi/.042; d1=n.m('ABSOLUTE',n.m('SINE',n.m('MULTIPLY',n.m('ADD',x,z),q))); d2=n.m('ABSOLUTE',n.m('SINE',n.m('MULTIPLY',n.m('SUBTRACT',x,z),q))); d=n.m('POWER',n.m('MULTIPLY',d1,d2),.4)
             h=n.m('ADD',h,n.m('MULTIPLY',d,.0060)); c=n.mix(n.rng(d,.5,.12),c,tuple(q*.4 for q in b))
         pt=n.rng(n.g.outputs['Pointiness'],.51,.57); c=n.mix(n.m('MULTIPLY',pt,.35),c,tuple(min(1,q*1.9) for q in a)); c=n.mix(n.rng(cav,.85,.3),c,tuple(q*.3 for q in b))

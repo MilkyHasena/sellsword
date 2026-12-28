@@ -21,7 +21,7 @@ hc={a['name'] for a in glb('enemies/husk/export/husk.glb')['animations']}
 for c in set(re.findall(r"this\.go\('(\w+)'",rd('enemies/husk/husk.js'))):
     if c not in hc: bad.append(f'clips: the husk has no {c}')
 # who imports whom
-MAY=dict(contract=['contract'],character=['character','contract'],weapons=['weapons','contract'],environment=['environment','contract'],enemies=['enemies','contract','environment'],fx=['fx','contract','environment'],mechanics=['mechanics','contract','environment','weapons'],game=None)
+MAY=dict(contract=['contract'],clothes=['clothes','contract'],character=['character','contract'],weapons=['weapons','contract'],environment=['environment','contract'],enemies=['enemies','contract','environment'],fx=['fx','contract','environment'],mechanics=['mechanics','contract','environment','weapons'],game=None)
 OK={('character/viewer/inspect.js','mechanics/numbers.js'),('mechanics/systems/player.js','character/export/gaits.js'),('mechanics/systems/skills.js','character/export/clips.js')}
 code=[f.replace(os.sep,'/') for d in MAY for f in glob.glob(d+'/**/*.js',recursive=True) if '/lib/' not in f.replace(os.sep,'/')]
 for f in code:
@@ -30,7 +30,7 @@ for f in code:
         q=os.path.normpath(os.path.join(os.path.dirname(f),t)).replace(os.sep,'/')
         if not os.path.exists(q): bad.append(f'imports: {f} asks for {q}, which does not exist')
         elif MAY[w] is not None and q.split('/')[0] not in MAY[w] and (f,q) not in OK: bad.append(f'imports: {f} may not use {q}')
-    if w in('enemies','mechanics','character') and re.search(r'\bsnd\.|\bpuff\(',rd(f)): bad.append(f'events: {f} calls a sound or dust directly. Announce an event instead')
+    if w in('enemies','mechanics','character','clothes') and re.search(r'\bsnd\.|\bpuff\(',rd(f)): bad.append(f'events: {f} calls a sound or dust directly. Announce an event instead')
 # every event is described, and every reaction answers a real event
 doc=set(re.findall(r'`([a-z.]+)`',rd('contract/events.md'))); said=set()
 for f in code:
@@ -56,6 +56,27 @@ for n in json.loads(rd('mechanics/skills/index.json')):
         if m not in('start','release','flight','hit'): bad.append(f'skills: {n} has effects for "{m}", which never happens')
         if v.get('fx') and v['fx'] not in fxn: warn.append(f'skills: {n} asks for the effect {v["fx"]}, not made yet')
         if v.get('sfx') and v['sfx'] not in made: warn.append(f'skills: {n} asks for the sound {v["sfx"]}, not made yet')
+# clothes: every item has its piece, on bones he has, and nothing is left over
+O=json.loads(rd('clothes/outfits.json')); parts={n['name'] for n in pl['nodes'] if 'mesh' in n}
+for i,o in O['outfits'].items():
+    f=f'clothes/export/{o["model"]}.glb'
+    if not os.path.exists(f): bad.append(f'clothes: {i} needs {f}'); continue
+    g=glb(f); have_={n['name'].split('__')[0] for n in g['nodes'] if 'mesh' in n}
+    for s in o['items']:
+        if s not in O['slots']: bad.append(f'clothes: {i} has an item for {s}, which is not a slot')
+        elif s not in have_: bad.append(f'clothes: {i} names an item for {s}, but {f} has no piece for it')
+    for s in have_-set(o['items']): bad.append(f'clothes: {f} has a piece for {s} that clothes/outfits.json does not name')
+    for sk_ in g['skins']:
+        lost=[g['nodes'][k]['name'] for k in sk_['joints'] if g['nodes'][k]['name'] not in b]
+        if lost: bad.append(f'clothes: {i} uses bones he does not have: {", ".join(lost[:3])}'); break
+    for l in o.get('hides',{}).values():
+        for n in l:
+            if not any(p.split('__')[0]==n for p in parts): bad.append(f'clothes: {i} hides {n}, which is not a part of his body')
+    if o['texture']!='character':
+        for m in('col','nor','orm'):
+            if not os.path.exists(f'clothes/export/tex/{o["texture"]}_{m}.jpg'): bad.append(f'clothes: {i} has no texture {o["texture"]}_{m}')
+for k in('bare','start'):
+    if O[k] not in O['outfits']: bad.append(f'clothes: "{k}" names {O[k]}, which is not an outfit')
 # packs: every kind exists, and each area has room for them
 import math
 P=json.loads(rd('environment/export/plan.js').split('PLAN=')[1].rstrip().rstrip(';')); room=lambda x,z:any(a<=x<=b and c<=z<=d for a,b,c,d in P['rects']) and all(math.hypot(x-u,z-v)>w+.55 for u,v,w in P['cols'])

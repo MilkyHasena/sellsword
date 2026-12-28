@@ -19,6 +19,7 @@ One part of the game announces what happened. Others react. The code is `contrac
 | `damage` | mechanics for the player, each enemy for itself | `by to pos dir`, `dead`, `height` | Someone was hurt |
 | `death` | enemies, mechanics for the player | `by to pos`, `who` for an enemy | It is finished |
 | `heal` `flask.fill` | mechanics | `to pos` | He drank, or enough kills filled one use of the flask |
+| `wear` | clothes | `by pos item`, `slot` for a single piece | He put something on |
 | `pack.clear` | enemies | `pack pos` | The last one of a pack is gone |
 | `level.clear` | enemies | `time` | Every pack is gone |
 | `spawn` `rising` `land` `call` `fall` `burning` `burn.start` | enemies (`fall` also the player) | `by pos`, `after` | Arriving, calling out, collapsing, turning to ash |

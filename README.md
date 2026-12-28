@@ -12,7 +12,7 @@ Each folder is one workshop. It has its own README with where to change things, 
 |---|---|
 | [`contract/`](contract/README.md) | The rules everyone follows |
 | [`character/`](character/README.md) | The mercenary, his skeleton and clips |
-| [`clothes/`](clothes/README.md) | Outfits (stage 4) |
+| [`clothes/`](clothes/README.md) | Outfits in six slots |
 | [`weapons/`](weapons/README.md) | How weapons handle |
 | [`fx/`](fx/README.md) | Effects and sounds |
 | [`environment/`](environment/README.md) | Props, level, light |

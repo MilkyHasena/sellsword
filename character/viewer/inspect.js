@@ -3,16 +3,16 @@ import {clamp} from '../../contract/math.js';
 import {ROLL} from '../../mechanics/numbers.js';
 const $=i=>document.getElementById(i),V=THREE.Vector3,RD=ROLL.length,CLIP=ROLL.clip;
 // The character's test view: any clip at any speed, with the skeleton, wireframe and coat physics to switch on and off.
-export function createViewer({W,hero,input,pos}){
+export function createViewer({W,hero,input,pos,wardrobe}){
   let clip='Walk_F',ct=0,rate=1,skel=true,phys=true;
-  const{scene,cam,bus}=W,{rig,skins,bones,tris,materials:HM}=hero;
+  const{scene,cam,bus}=W,{rig,skins,bones}=hero;
   const LABEL={Idle:'Idle',Walk_F:'Walk forward',Walk_FL:'Walk fwd left',Walk_L:'Walk left',Walk_BL:'Walk back left',Walk_B:'Walk back',Walk_BR:'Walk back right',Walk_R:'Walk right',Walk_FR:'Walk fwd right',Jog_F:'Jog forward',Jog_FL:'Jog fwd left',Jog_L:'Jog left',Jog_BL:'Jog back left',Jog_B:'Jog back',Jog_BR:'Jog back right',Jog_R:'Jog right',Jog_FR:'Jog fwd right',Sprint:'Sprint',Turn_L90:'Turn left 90°',Turn_R90:'Turn right 90°',Dodge_Roll:'Dodge roll',Cast_Fire:'Cast fire',Death:'Fall'};
   $('clips').innerHTML=Object.entries(LABEL).map(([k,v])=>`<button type="button" data-c="${k}" aria-pressed="${k===clip}">${v}</button>`).join('');
   $('clips').onclick=e=>{const c=e.target.dataset.c;if(!c)return;clip=c;ct=0;rig.fresh=true;for(const b of $('clips').children)b.setAttribute('aria-pressed',b.dataset.c===c)};
   $('speed').oninput=e=>{rate=e.target.value/100;$('speedv').textContent=e.target.value+'%'};
   const tog=(id,f)=>$(id).onclick=e=>{const on=e.target.getAttribute('aria-pressed')!=='true';e.target.setAttribute('aria-pressed',on);f(on)};
-  tog('t-skel',v=>skel=v);tog('t-mesh',v=>skins.forEach(s=>s.visible=v));tog('t-wire',v=>Object.values(HM).forEach(m=>m.wireframe=v));tog('t-phys',v=>phys=v);
-  $('facts').textContent=`${bones.length} bones, ${Object.keys(rig.act).length} clips, ${Math.round(tris/1000)}k triangles. Coat, scarf and pouch bones are red and move by physics.`;
+  tog('t-skel',v=>skel=v);tog('t-mesh',v=>wardrobe.show(v));tog('t-wire',v=>{for(const m of new Set([...skins,...wardrobe.meshes].map(s=>s.material)))m.wireframe=v});tog('t-phys',v=>phys=v);
+  const facts=()=>{const n=[...skins,...wardrobe.meshes].filter(m=>m.visible).reduce((t,m)=>t+(m.geometry.index?.count??m.geometry.attributes.position.count)/3,0);$('facts').textContent=`${bones.length} bones, ${Object.keys(rig.act).length} clips, ${Math.round(n/1000)}k triangles in what he wears now. Coat, scarf and pouch bones are red and move by physics.`};bus.on('wear',facts);
   const links=[];for(const b of bones){const ch=b.children.filter(c=>c.isBone);for(const c of ch)links.push([b,c]);if(!ch.length)links.push([b,null])}
   const oct=new THREE.OctahedronGeometry(1,0);oct.translate(0,0,0);{const p=oct.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i);p.setXYZ(i,p.getX(i),y>0.5?1:y<-.5?0:.16,p.getZ(i))}}
   const sk=new THREE.InstancedMesh(oct,new THREE.MeshBasicMaterial({depthTest:false,transparent:true,opacity:.82,fog:false}),links.length);sk.renderOrder=9;sk.frustumCulled=false;sk.visible=false;scene.add(sk);
@@ -29,4 +29,4 @@ export function createViewer({W,hero,input,pos}){
     const a=rig.act[clip],D=a.getClip().duration,loop=!/Turn|Dodge|Cast|Death/.test(clip),arms=clip.startsWith('Cast'),hold=loop?0:.45;ct=(ct+dt*rate)%(D+hold);const t=Math.min(ct,D-1e-4);
     let y=0;if(clip.startsWith('Turn')){const u=clamp((t/D-.04)/.82,0,1);y=(clip==='Turn_L90'?1:-1)*Math.PI/2*u*u*(3-2*u)}
     rig.root.position.copy(pos);rig.root.rotation.y=y;rig.rolling=clip==='Dodge_Roll';rig.over=arms?{clip,time:t,k:1}:null;rig.sample([[arms?rig.act.Idle:a,arms?0:t,1]]);rig.drop=0;clipSound(t);rig.cloth(Math.min(dt*Math.max(rate,.0001),.05),phys);drawSkel()}
-  return{update(dt){inspect(dt);sk.visible=skel;tip()},hide(){rig.over=null;sk.visible=false;$('tip').hidden=true;ct=0},play(c){clip=c;ct=0},at(t){ct=t}}}
+  return{facts,update(dt){inspect(dt);sk.visible=skel;tip()},hide(){rig.over=null;sk.visible=false;$('tip').hidden=true;ct=0},play(c){clip=c;ct=0},at(t){ct=t}}}

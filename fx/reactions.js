@@ -13,6 +13,7 @@ export function createReactions({bus,snd,dust,library}){
       damage(e){puff(e.pos,4,.4);snd.wound()},
       death(e){from('sfx_fall',.8,e.pos,{wet:.7})},
       fall(e){from('body',.6,e.pos,{rate:.9,wet:.5});from('plate',.2,e.pos,{wet:.5});puff(e.pos,8,.6)},
+      wear(e){from('cloth',.4,e.pos,{rate:.85,wet:.2});from('buckle',.12,e.pos,{at:.12});from('cloth',.3,e.pos,{at:.16})},
       heal(e){from('sfx_drink',.5,e.pos,{wet:.15})},
       'flask.fill'(e){from('tick',.35,e.pos,{rate:.7})}},
     husk:{
