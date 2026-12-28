@@ -15,8 +15,8 @@ const FIRST=[-3.1,-3.1],LEASH=19; // the first one rises by the statue; one left
 export class Husk{
   constructor(gltf,o){Object.assign(this,o);this.root=new THREE.Group();this.model=gltf.scene;this.root.add(this.model);this.root.visible=false;this.scene.add(this.root);
     this.mixer=new THREE.AnimationMixer(this.model);this.act={};for(const c of gltf.animations){const a=this.mixer.clipAction(c);a.play();a.setEffectiveWeight(0);this.act[c.name]=a}
-    this.gone={value:1};this.sting={value:0};
-    const M=flesh(this.gone,this.sting);
+    this.gone={value:1};this.sting={value:0};this.cold={value:0};
+    const M=flesh(this.gone,this.sting,{cold:this.cold});
     this.eyeM=new THREE.MeshBasicMaterial({color:new THREE.Color(1.1,2.3,3.2)});
     this.model.traverse(m=>{if(m.isMesh){const eye=m.material.name==='husk_eyes';m.material=eye?this.eyeM:M;m.castShadow=!eye;m.receiveShadow=!eye;m.frustumCulled=false;if(eye)this.eyes=m;else this.skin=m}});
     this.pos=new V;this.vel=new V;this.push=new V;this.d=new V;this.yaw=0;this.phase=0;this.state='off';this.t=0;this.cur='Idle';this.ct=0;this.old=null;this.oldT=0;this.mixT=1;this.wait=0;this.rest=0;this.hp=0;this.kills=0;this.steady=0;this.moan=0;this.step=0;this.path=[];this.think=0;this.lost=0}
@@ -45,7 +45,8 @@ export class Husk{
     this.watch(dt,p,rolling);this.t+=dt;this.rest-=dt;this.steady-=dt;this.sting.value*=1-damp(9,dt);const dx=p.x-this.pos.x,dz=p.z-this.pos.z,far=Math.hypot(dx,dz),to=Math.atan2(dx,dz),off=wrap(to-this.yaw);let sp=0,gone=0;
     if(this.state==='rise'){gone=1-clamp((this.t-.05)/1.25,0,1);if(this.t<1.1&&(this.step+=dt)>.09){this.step=0;this.say('rising')}this.yaw+=clamp(off*damp(3,dt),-dt,dt);if(this.t>=2.55){this.state='chase';this.go('Idle')}}
     else if(this.state==='chase'){
-      if((this.think-=dt)<0){this.think=.45;this.path=L.level_ground(this.pos.x,this.pos.z,p.x,p.z)?[]:L.route(this.pos.x,this.pos.z,p.x,p.z)}
+      if((this.think-=dt)<0){this.think=.45;const o=this.was_??=new V;if(far>1.4&&this.cur!=='Idle'&&o.distanceTo(this.pos)<.25)this.jam=3;o.copy(this.pos);this.jam=(this.jam||0)-.45; // caught on something: plan a way around it
+        this.path=this.jam<=0&&L.level_ground(this.pos.x,this.pos.z,p.x,p.z)?[]:L.route(this.pos.x,this.pos.z,p.x,p.z)}
       const n=this.path.length?L.follow(this.path,this.pos.x,this.pos.z,p.x,p.z):null,w=wrap(this.heading(n?{x:n[0],z:n[1]}:p)-this.yaw);if((this.lost=far>LEASH?this.lost+dt:0)>1.5){this.clear();if(this.loop)this.wait=1.5;return}
 this.yaw+=clamp(w*damp(9,dt),-HUSK.turn*dt,HUSK.turn*dt);const near=far<.95;sp=near?0:HUSK.speed*this.quick*clamp(1.25-Math.abs(w),.15,1);
       this.go(sp>(this.cur==='Run'?1.5:1.9)?'Run':sp>.2?'Walk':'Idle',1e-6);if((this.moan-=dt)<0){this.moan=3.5+Math.random()*4;this.say('call')}

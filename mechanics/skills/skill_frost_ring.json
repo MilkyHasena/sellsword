@@ -1,0 +1,16 @@
+{
+  "id": "skill_frost_ring",
+  "name": "Frost Ring",
+  "key": "KeyE",
+  "clip": "clip_player_cast_ring",
+  "move": "walk",
+  "cooldown": 6,
+  "cost": { "mana": 12 },
+  "area": { "socket": "palm_l", "reach": 3.6, "angle": 360, "speed": 13, "push": 0.9 },
+  "damage": { "type": "cold", "amount": 8 },
+  "chill": 3.5,
+  "on": {
+    "start":   { "fx": "fx_frost_gather", "sfx": "sfx_frost_gather" },
+    "release": { "fx": "fx_frost_ring",   "sfx": "sfx_frost_ring" }
+  }
+}

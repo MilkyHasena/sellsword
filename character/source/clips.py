@@ -45,8 +45,8 @@ def roll(T=.86):
 # ---- casting: the left hand lets go of the stock, draws back while the fire gathers, throws, and settles. The crossbow drops to his side.
 # Only the arms of this clip are used (rig.js lays them over whatever his legs are doing), so the body keeps the idle pose.
 CAST=(.66,.28) # length, and the moment the fire leaves the hand: the same numbers are in character/export/clips.js
-def cast():
-    T,rel=CAST; k0=dict(p=(.27,-.10,-.20),f=(-.10,-.80,.35),n=(-.55,.0,.85),e=(.75,.75,-.35),o=.35); A=[
+def cast(T=0,A=None):
+    T=T or CAST[0]; rel=CAST[1]; k0=dict(p=(.27,-.10,-.20),f=(-.10,-.80,.35),n=(-.55,.0,.85),e=(.75,.75,-.35),o=.35); A=A or [
       (0,k0),(.10,dict(p=(.34,.02,.02),f=(-.10,-.55,.80),n=(-.55,-.35,.55),e=(.85,.70,-.25),o=.8)),
       (rel-.06,dict(p=(.33,.11,.20),f=(-.05,-.35,.95),n=(-.35,-.80,.30),e=(.95,.55,-.15),o=1.)),
       (rel+.03,dict(p=(.10,-.60,.27),f=(.05,-.30,.95),n=(-.05,-1.,-.15),e=(.70,.35,-.55),o=1.)),
@@ -114,15 +114,20 @@ def wave():
 SWAP=(.50,.24)
 def swap(): # the right hand goes up over the shoulder, to the stock of what hangs on his back
     T,rel=SWAP; up=dict(p=(.185,.055,.235),f=(-.10,.75,.35),n=(-.25,.25,-1.),e=(.75,-.55,.45),c=FIST_); return throw([(0,REST_F),(rel-.02,up),(rel+.03,up),(T,REST_F)],T,right=True)
+RING=(.76,.36); RAIN=(.86,.38)
+def ring(): # the left hand goes up and slams the cold into the ground
+    return cast(RING[0],[(0,dict(p=(.27,-.10,-.20),f=(-.10,-.80,.35),n=(-.55,.0,.85),e=(.75,.75,-.35),o=.35)),(.17,dict(p=(.24,-.20,.42),f=(-.10,-.15,1.),n=(-.30,-.95,.05),e=(.95,.10,-.10),o=.9)),(RING[1]-.07,dict(p=(.23,-.17,.47),f=(-.10,-.05,1.),n=(-.30,-.95,.05),e=(.95,.15,-.05),o=1.)),(RING[1]+.02,dict(p=(.22,-.45,-.24),f=(-.05,-.95,-.15),n=(-.10,.15,-1.),e=(.90,.45,.05),o=1.)),(RING[1]+.14,dict(p=(.22,-.44,-.27),f=(-.05,-.95,-.10),n=(-.10,.15,-1.),e=(.90,.45,.05),o=1.)),(RING[0],dict(p=(.20,-.34,-.14),f=(-.20,-.90,.10),n=(-.45,-.25,.70),e=(.65,.45,-.70),o=.4))])
+def rain(): # both hands lift the fire overhead and pull it down
+    T,rel=RAIN; up=dict(p=(.215,-.135,.480),f=(-.15,-.20,1.),n=(-.30,-.35,.75),e=(1.,.05,-.05),c=CLAW_); dn=dict(p=(.255,-.430,-.060),f=(.05,-.90,-.20),n=(-.10,-.10,-1.),e=(.95,.35,-.10),c=CLAW_); return throw([(0,REST_F),(.22,up),(rel-.06,mv(up,0,.02,.02)),(rel+.04,dn,1),(rel+.20,mv(dn,0,.01,-.03)),(T,REST_F)],T,both=True)
 def clips():
     C={'Idle':(idle,4.0,True)}
     for n,p in DIRS: f,T,v=walk(p); C['Walk_'+n]=(f,T,True)
     for n,p in DIRS: f,T,v=run(p); C['Jog_'+n]=(f,T,True)
     f,T,v=run(0,1); C['Sprint']=(f,T,True)
     for n,g in(('Turn_L90',1),('Turn_R90',-1)): f,T=turn(g); C[n]=(f,T,False)
-    f,T=roll(); C['Dodge_Roll']=(f,T,False); f,T=cast(); C['Cast_Fire']=(f,T,False); f,T=death(); C['Death']=(f,T,False)
+    f,T=roll(); C['Dodge_Roll']=(f,T,False); f,T=cast(); C['Cast_Fire']=(f,T,False); f,T=ring(); C['Cast_Ring']=(f,T,False); f,T=death(); C['Death']=(f,T,False)
     for n,f,T in(('Idle',arms_idle,4.0),('Walk',arms_walk,walk(0)[1]),('Jog',arms_jog,run(0)[1]),('Sprint',arms_sprint,run(0,1)[1])): C['Arms_'+n]=(f,T,True)
-    for n,(f,T) in(('Dart_L',dart(False)),('Dart_R',dart(True)),('Wave',wave()),('Swap',swap())): C['Cast_'+n]=(f,T,False)
+    for n,(f,T) in(('Dart_L',dart(False)),('Dart_R',dart(True)),('Wave',wave()),('Swap',swap()),('Rain',rain())): C['Cast_'+n]=(f,T,False)
     return C
 motion.clips=clips
 if __name__=='__main__':

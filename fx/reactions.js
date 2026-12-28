@@ -2,6 +2,7 @@
 //   puff(x, z, how many, how strong, height) raises dust ; snd.from(sound, volume, place, options) plays at a place
 export function createReactions({bus,snd,dust,library}){
   const puff=(p,n,s,y)=>dust.puff(p.x,p.z,n,s,y),from=(k,g,p,o)=>snd.from(k,g,p,o);
+  const charge=new Map; // the cold each Mourner is gathering
   let lit=null; // the flames he carries, while he does
   const R={
     player:{
@@ -16,6 +17,7 @@ export function createReactions({bus,snd,dust,library}){
       death(e){lit?.();lit=null;from('sfx_fall',.8,e.pos,{wet:.7})},
       fall(e){from('body',.6,e.pos,{rate:.9,wet:.5});from('plate',.2,e.pos,{wet:.5});puff(e.pos,8,.6)},
       wear(e){from('cloth',.4,e.pos,{rate:.85,wet:.2});from('buckle',.12,e.pos,{at:.12});from('cloth',.3,e.pos,{at:.16})},
+      chill(e){from('sfx_orb_hit',.3,e.pos,{rate:.7,wet:.4})},
       brace(e){from('plate',.22,e.pos,{rate:.8,wet:.4});puff(e.pos,5,.35)},
       'gear.burst'(e){library.show('fx_fire_burst',e);from('sfx_fire_burst',.5,e.pos,{rate:1.2,wet:.6})},
       'loot.take'(e){from('sfx_take',e.rarity==='plain'?.35:.5,e.pos,{wet:.3})},
@@ -43,6 +45,18 @@ export function createReactions({bus,snd,dust,library}){
       death(e){from('screech',.42,e.pos,{wet:.6})},
       fall(e){from('body',.30,e.pos,{rate:1.4});puff(e.pos,6,.4)},
       'burn.start'(e){from('ash',.32,e.pos,{wet:.5})}},
+    mourner:{
+      spawn(e){from('keen',.45,e.pos,{wet:.9})},
+      call(e){from('keen',.20,e.pos,{rate:1.12,wet:.8,vary:.08})},
+      'attack.start'(e){charge.set(e.who,library.show('fx_orb_gather',e));from('sfx_frost_gather',.42,e.pos,{rate:.8,wet:.6})},
+      'orb.break'(e){charge.get(e.who)?.();charge.delete(e.who)},
+      'orb.throw'(e){library.show('fx_orb',e);from('sfx_orb',.42,e.pos,{wet:.5})},
+      'orb.hit'(e){library.show('fx_orb_hit',e);from('sfx_orb_hit',e.what==='air'?.14:.42,e.pos,{wet:.6})},
+      slip(e){from('sfx_slip',.42,e.pos,{wet:.7});puff(e.pos,5,.4,.5)},
+      'slip.end'(e){from('sfx_slip',.26,e.pos,{rate:1.3,wet:.7});puff(e.pos,4,.3,.4)},
+      damage(e){puff(e.pos,4,.3,1.1);if(!e.dead)from('keen',.22,e.pos,{rate:1.4,wet:.5})},
+      death(e){from('keen',.5,e.pos,{rate:.8,wet:1})},
+      fall(e){from('cloth',.5,e.pos,{rate:.7,wet:.5});puff(e.pos,7,.45)}},
     shot:{
       'shot.hit'(e){if(e.what==='stone'){dust.puff(e.pos.x-e.dir.x*.1,e.pos.z-e.dir.z*.1,5,.3,e.pos.y);from('tick',.34,e.pos,{wet:.9})}else from('strike',.6,e.pos,{wet:.4})}}};
   // Skills name their own effects and sounds in their data file, one pair for each moment. A cast's effect ends when it is released or broken off.
@@ -57,6 +71,7 @@ export function createReactions({bus,snd,dust,library}){
   const lying=new Map;
   bus.on('loot.drop',e=>{lying.get(e.drop)?.();lying.set(e.drop,library.show('fx_loot',e));if(!e.again)from(e.rarity==='unique'?'sfx_loot_unique':e.rarity==='rare'?'sfx_loot_rare':'sfx_loot',e.rarity==='plain'?.25:e.rarity==='magic'?.4:.65,e.pos,{at:.38,wet:.6})});
   bus.on('loot.gone',e=>{lying.get(e.drop)?.();lying.delete(e.drop)});
+  bus.on('skill.fall',e=>show('fall',e));
   bus.on('skill.split',e=>show('flight',e));
   bus.on('pack.clear',e=>from('sfx_pack',.5,e.pos,{wet:.9}));
   bus.on('level.clear',()=>snd.play('sfx_victory',.7,{wet:.8}));

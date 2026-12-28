@@ -24,6 +24,10 @@ One part of the game announces what happened. Others react. The code is `contrac
 | `loot.gone` | mechanics | `pos drop` | It no longer lies there |
 | `loot.take` | mechanics | `by pos item rarity` | He picked it up |
 | `brace` `gear.burst` | player, mechanics | `by pos`, `dir what` for the burst | A power of a unique item: he stands firm, or his dodge left fire |
+| `orb.throw` `orb.hit` | enemies | `by pos dir`, `orb` or `what` | A thrown orb leaves, and breaks on `flesh`, `stone` or in the `air`. Follow `orb.p` while `orb.l` is above 0 |
+| `orb.break` | enemies | `by who` | It stops gathering an orb: thrown, broken off or gone |
+| `slip` `slip.end` | enemies | `by pos` | A Mourner vanishes, and is back somewhere else |
+| `chill` | player | `by pos time` | Cold slows him for `time` seconds |
 | `wear` | clothes | `by pos item`, `slot` for a single piece | He put something on |
 | `pack.clear` | enemies | `pack pos` | The last one of a pack is gone |
 | `level.clear` | enemies | `time` | Every pack is gone |
@@ -32,6 +36,7 @@ One part of the game announces what happened. Others react. The code is `contrac
 | `skill.start` | mechanics | `by skill cast pos at time` | A skill begins. `at(out)` gives the hand's place, `time` is how long until the release |
 | `skill.release` | mechanics | `by skill cast pos dir shot` | It leaves the hand. `shot` is the flying thing: follow its `p` while its `l` is above 0. A skill with an `area` has none |
 | `skill.split` | mechanics | `by skill cast pos dir shot` | One more shot of the same throw |
+| `skill.fall` | mechanics | `by skill cast pos time` | Something will land there in `time` seconds |
 | `skill.cancel` | mechanics | `by skill cast pos` | Broken off before the release, by a dodge or a blow |
 | `skill.hit` | mechanics | `by skill pos dir what` | It struck `flesh`, `stone`, or ran out in the `air` |
 
@@ -39,6 +44,6 @@ One part of the game announces what happened. Others react. The code is `contrac
 
 `preview: true` marks events from the character viewer. They are heard but raise no dust.
 
-`type` is the kind of damage: `physical` or `fire`. Each enemy's `takes` says which kinds hurt it more or less.
+`type` is the kind of damage: `physical`, `fire` or `cold`. Each enemy's `takes` says which kinds hurt it more or less.
 
 **New event?** Add it to this table in the same change. `python make.py check` looks for events that are missing here.

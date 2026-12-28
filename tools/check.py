@@ -51,12 +51,12 @@ for n in json.loads(rd('mechanics/skills/index.json')):
     many=lambda x:x if isinstance(x,list) else [x]
     for c in many(d['clip']):
         if c not in clipn: bad.append(f'skills: {n} asks for {c}, which is not in character/export/clips.js')
-    if ('shot' in d)==('area' in d): bad.append(f'skills: {n} needs either a shot or an area')
-    for c in many((d.get('shot') or d.get('area') or {}).get('socket')):
+    if sum(k in d for k in('shot','area','rain'))!=1: bad.append(f'skills: {n} needs one of shot, area or rain')
+    for c in many((d.get('shot') or d.get('area') or d.get('rain') or {}).get('socket')):
         if c not in sockets: bad.append(f'skills: {n} uses the socket {c}, which is not in the contract')
     keys[n]=d['key']
     for m,v in d['on'].items():
-        if m not in('start','release','flight','hit'): bad.append(f'skills: {n} has effects for "{m}", which never happens')
+        if m not in('start','release','flight','fall','hit'): bad.append(f'skills: {n} has effects for "{m}", which never happens')
         if v.get('fx') and v['fx'] not in fxn: warn.append(f'skills: {n} asks for the effect {v["fx"]}, not made yet')
         if v.get('sfx') and v['sfx'] not in made: warn.append(f'skills: {n} asks for the sound {v["sfx"]}, not made yet')
 # styles: their skills exist, share no key, and every skill belongs to one

@@ -4,14 +4,14 @@ import {gait,jog,SPRINT} from '../../character/export/gaits.js';
 import {COLS,bound,inside} from '../../environment/level.js';
 import {CROSSBOW} from '../../weapons/data/crossbow.js';
 import {STYLES} from '../../weapons/data/styles.js';
-import {FEEL,ROLL,HURT,BODY,GEAR} from '../numbers.js';
+import {FEEL,ROLL,HURT,BODY,GEAR,CHILL} from '../numbers.js';
 import {Projectiles} from './projectiles.js';
 const V=THREE.Vector3,RD=ROLL.length,CLIP=ROLL.clip,PROFILE=ROLL.profile;
 // The player: movement, aiming, dodging, shooting and being hit. It moves the rig and announces what happens; it draws and plays nothing itself.
 export function createPlayer({W,input,rig,enemies,marker,stats}){
   const{cam,bus}=W,{keys,mouse,MOVE}=input,shots=new Projectiles(bus),say=(name,more)=>bus.emit(name,{by:'player',pos,...more});
   const ray=new THREE.Raycaster(),ground=new THREE.Plane(new V(0,1,0),0),aim=new V(2,0,2);
-  let edge=0,still=0,style=STYLES[0],ready=0,trigger=null,aimed=0,shotAsk=0,reload=0,kick=0,stun=0,safe=0,wounds=0,lock=null,act=null,fallen=null;const muzzle=new V,sdir=new V,fp=new V,seg=new V;
+  let chilled=0,edge=0,still=0,style=STYLES[0],ready=0,trigger=null,aimed=0,shotAsk=0,reload=0,kick=0,stun=0,safe=0,wounds=0,lock=null,act=null,fallen=null;const muzzle=new V,sdir=new V,fp=new V,seg=new V;
   // Is the cursor on the husk? Measured against its whole height, so you aim at the body and not at the floor behind it.
   function over(near=1){let r=null,b=near;for(const f of enemies.list){if(!f.alive)continue;const w=f.girth;fp.copy(f.pos);seg.copy(fp);seg.y=f.top;fp.y=f.low;const d=Math.sqrt(Math.max(0,ray.ray.distanceSqToSegment(fp,seg)))/w;if(d<b){b=d;r=f}}return r}
   // which way something thrown from here must go to reach the cursor, and how steeply. A cursor close to an enemy counts as on it.
@@ -49,14 +49,14 @@ export function createPlayer({W,input,rig,enemies,marker,stats}){
     // Shooting slows him to a walk that faces the aim. Otherwise he jogs, still facing the aim. Sprinting he turns into his run.
     if(act?.move==='walk')aimed=Math.max(aimed,.12);else if(act)ready=.25;ready-=dt;const twist=act?pose():0;
     const firing=aimed>0,fast=!firing&&ready<=0&&!roll&&wl>.02&&stun<=0&&(keys.has('ShiftLeft')||keys.has('ShiftRight')||!!input.stick?.run);spr+=((fast?1:0)-spr)*damp(fast?9:16,dt);
-    const top=firing?2.05:fast||spr>.5?SPRINT.v*FEEL.sprint*stats.speed*.85:jog(0).v*FEEL.jog*stats.speed;rig.jogK=FEEL.jog*stats.speed;rig.sprintK=FEEL.sprint*stats.speed;
+    chilled-=dt;const pace=stats.speed*(chilled>0?CHILL:1),top=firing?2.05:fast||spr>.5?SPRINT.v*FEEL.sprint*pace*.85:jog(0).v*FEEL.jog*pace;rig.jogK=FEEL.jog*pace;rig.sprintK=FEEL.sprint*pace;
     if(roll){
       const p0=roll.s;roll.t+=dt;if(roll.t<FEEL.steer&&wish.lengthSq()>.02){roll.d.copy(wish).normalize();roll.yaw=Math.atan2(roll.d.x,roll.d.z)}
       const go=roll.t>RD*.68&&wish.lengthSq()>.02;roll.s=ease(roll.t/RD)*roll.far;const st=roll.s-p0;pos.addScaledVector(roll.d,st);vel.copy(roll.d).multiplyScalar(Math.min(st/dt,top));
       yaw+=wrap(roll.yaw-yaw)*damp(26,dt);rollT=roll.t*CLIP/RD;if(!roll.down&&roll.t>RD*.64){roll.down=1;sinkV=FEEL.land*34;jolt=.02;say('dodge.land')}if(!roll.hit&&roll.t>.30){roll.hit=1;say('dodge.tumble')}
       if(go&&st/dt<=Math.max(2.3,top)){roll=null;cool=FEEL.cool;rig.phase=.05}else if(roll.t>=RD*.93){roll=null;cool=FEEL.cool}
     }else{
-      const phiW=wrap(Math.atan2(wish.x,wish.z)-yaw),sp=(firing?FEEL.pace*gait(phiW).v:fast?SPRINT.v*FEEL.sprint*stats.speed:jog(phiW).v*FEEL.jog*stats.speed)*Math.min(1,wl),quick=1+.27*Math.max(0,Math.max(sp,vel.length())-2.1),acc=quick*(wl<=.02?FEEL.stop:vel.dot(wish)<-.1?FEEL.turn:FEEL.start);haste=quick;tmp.copy(wish).normalize().multiplyScalar(sp).sub(vel);const m=tmp.length(),s=acc*dt;if(m>s)tmp.multiplyScalar(s/m);const was=vel.length();vel.add(tmp);if(was<.05&&vel.length()>.05)rig.phase=phiW>0&&phiW<2.6?.60:.10;
+      const phiW=wrap(Math.atan2(wish.x,wish.z)-yaw),sp=(firing?FEEL.pace*(chilled>0?CHILL:1)*gait(phiW).v:fast?SPRINT.v*FEEL.sprint*pace:jog(phiW).v*FEEL.jog*pace)*Math.min(1,wl),quick=1+.27*Math.max(0,Math.max(sp,vel.length())-2.1),acc=quick*(wl<=.02?FEEL.stop:vel.dot(wish)<-.1?FEEL.turn:FEEL.start);haste=quick;tmp.copy(wish).normalize().multiplyScalar(sp).sub(vel);const m=tmp.length(),s=acc*dt;if(m>s)tmp.multiplyScalar(s/m);const was=vel.length();vel.add(tmp);if(was<.05&&vel.length()>.05)rig.phase=phiW>0&&phiW<2.6?.60:.10;
       pos.addScaledVector(vel,dt*(1+FEEL.surge*Math.cos(4*Math.PI*rig.phase)*rig.move*Math.max(0,1-rig.run)))
     }
     // the body leans into a push and rocks back on a stop
@@ -78,9 +78,9 @@ export function createPlayer({W,input,rig,enemies,marker,stats}){
   }
   const tmp=new V(),tv0=new V(),pv=new V(),lean=new V(),leanV=new V();let sink=0,sinkV=0,jolt=0,spin=0,phi=0,carry=0,brisk=false,spr=0,haste=1;
 
-  bus.on('attack.hit',e=>{if(e.to!=='player'||safe>0||W.view||fallen)return;safe=HURT.safe;stun=HURT.stun;wounds++;stopAct();roll=null;want=0;vel.copy(e.dir).multiplyScalar(HURT.push);leanV.addScaledVector(e.dir,HURT.lean);jolt=.05;bus.emit('damage',{to:'player',by:e.by,pos,dir:e.dir,amount:e.amount*stats.taken*(braced()?GEAR.stand.takes:1),type:e.type})});
+  bus.on('attack.hit',e=>{if(e.to!=='player'||safe>0||W.view||fallen)return;safe=HURT.safe;stun=HURT.stun;wounds++;stopAct();roll=null;want=0;vel.copy(e.dir).multiplyScalar(HURT.push);leanV.addScaledVector(e.dir,HURT.lean);jolt=.05;if(e.chill){chilled=e.chill;say('chill',{time:e.chill})}bus.emit('damage',{to:'player',by:e.by,pos,dir:e.dir,amount:e.amount*stats.taken*(braced()?GEAR.stand.takes:1),type:e.type})});
   return{pos,vel,shots,update:play,aimFrom,power,spread,socket:(name,out)=>rig.socket(name,out),
-    fall(){stopAct();fallen={t:0};roll=null;rollW=0;marker.show(false)},revive(x,z){fallen=null;pos.set(x,0,z);yaw=aimYaw=.7;torso=head=0;safe=1.5;aimed=0;marker.show(true);this.reset()},get fallen(){return!!fallen},
+    fall(){stopAct();fallen={t:0};roll=null;rollW=0;marker.show(false)},revive(x,z){fallen=null;pos.set(x,0,z);yaw=aimYaw=.7;torso=head=0;safe=1.5;aimed=chilled=0;marker.show(true);this.reset()},get fallen(){return!!fallen},
     act(a){if(fallen||act||roll||rollW>.35||stun>0||W.view)return false;if(a.face&&Math.abs(wrap(aimYaw-yaw-torso))>.8){ready=.25;return false}act={...a,t:0,done:false};if(a.move==='walk')aimed=Math.max(aimed,.12);return true},
     dodge(){want=FEEL.buffer},shoot(){shotAsk=CROSSBOW.ask},
     press(id){trigger=id;shotAsk=CROSSBOW.ask},release(id){if(id===undefined||id===trigger)trigger=null},
@@ -91,5 +91,5 @@ export function createPlayer({W,input,rig,enemies,marker,stats}){
     // standing still with nothing going on, for when the viewer opens or closes
     reset(){stopAct();trigger=null;shotAsk=0;stun=0;shots.clear();roll=null;rollW=0;vel.set(0,0,0);rig.reset()},
     face(a){yaw=a},straighten(){yaw=wrap(yaw)},
-    get aim(){return aim},get wounds(){return wounds},get jolt(){return jolt},get rolling(){return!!roll},get spr(){return spr},get yaw(){return yaw},
+    get aim(){return aim},get chilled(){return Math.max(0,chilled)},get wounds(){return wounds},get jolt(){return jolt},get rolling(){return!!roll},get spr(){return spr},get yaw(){return yaw},
     get state(){return{act,spr,aimed,yaw,aimYaw,torso,head,roll,rollW,phi,turning,view:W.view}}}}

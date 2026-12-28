@@ -6,7 +6,7 @@ import {flesh} from '../shared/flesh.js';
 import {moves} from '../shared/moves.js';
 const V=THREE.Vector3,Q=THREE.Quaternion,X=new V(1,0,0),Y=new V(0,1,0),Z=new V(0,0,1);
 // ---- every number that shapes how it fights
-export const SPIDER={hp:30,damage:15,takes:{}, // takes: how much more or less it suffers from a kind of damage
+export const SPIDER={hp:30,damage:15,takes:{cold:1.4}, // takes: how much more or less it suffers from a kind of damage
   speed:4.5,turn:9,ring:2.8,near:.9,far:4.2,tell:.46,air:.36,leap:3.8,bite:.78,arc:1.1,rest:1.0,lead:.40,first:11,again:7,recover:.85};
 const HZ=.36,L1=.37,L2=.41,LEASH=19;
 const va=new V,vb=new V,vc=new V,vd=new V,ve=new V,qa=new Q,qb=new Q,qc=new Q,ma=new THREE.Matrix4;
@@ -14,7 +14,7 @@ const sm=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 
 export class Spider{
   constructor(gltf,o){Object.assign(this,o);this.root=new THREE.Group();this.root.add(gltf.scene);this.root.visible=false;this.scene.add(this.root);this.b={};gltf.scene.traverse(q=>{if(q.isBone)this.b[q.name]=q});
-    this.gone={value:0};this.sting={value:0};const M=flesh(this.gone,this.sting,{roughness:.5,gain:.95,grain:.4});this.eyeM=new THREE.MeshBasicMaterial();
+    this.gone={value:0};this.sting={value:0};this.cold={value:0};const M=flesh(this.gone,this.sting,{cold:this.cold,roughness:.5,gain:.95,grain:.4});this.eyeM=new THREE.MeshBasicMaterial();
     gltf.scene.traverse(m=>{if(m.isMesh){const eye=m.material.name==='spider_eyes';m.material=eye?this.eyeM:M;m.castShadow=!eye;m.receiveShadow=!eye;m.frustumCulled=false;if(eye)this.eyes=m;else this.skin=m}});
     this.root.updateMatrixWorld(true);
     // legs, front to back; two sets of four step in turn

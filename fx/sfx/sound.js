@@ -72,6 +72,14 @@ export function synth(seed=7){
   B.sfx_loot_rare=many(1,()=>{const o=len(1.6);mix(o,filt(noise(.12,hit(.002,.025)),'lp',600),1);mix(o,bell_(587.3,1.4,.40),.40,.02);mix(o,bell_(880,1.3,.36),.34,.12);return norm(o,.65)});
   B.sfx_loot_unique=many(1,()=>{const o=len(2.6);mix(o,filt(noise(.16,hit(.002,.035)),'lp',500),1.2);mix(o,bell_(293.7,2.4,.75),.5,.02);mix(o,bell_(440,2.2,.65),.4,.14);mix(o,bell_(740,2.0,.60),.36,.27);return norm(o,.7)});
   B.sfx_take=many(2,()=>{const o=len(.35);mix(o,filt(noise(.2,hit(.02,.05)),'bp',1100,.7),1.3);mix(o,grains(.25,12,2200,5200,.0006,.002,t=>.5*Math.exp(-t/.07)),.8,.03);return norm(o,.55)});
+  // cold: a glassy breath, a ring of cracking ice, an orb in flight and breaking ; the Mourner's thin voice, and how it slips away
+  const glass=(s,n,lo,hi,env)=>{const o=len(s);for(let i=0;i<n;i++){const at=s*.8*Math.pow(R(),1.7);mix(o,tone(.22,U(lo,hi),U(lo,hi)*.98,U(.03,.09),.002),env(at)*U(.3,1),at)}return o};
+  B.sfx_frost_gather=many(2,()=>{const o=len(.5);mix(o,filt(noise(.48,t=>Math.pow(t/.48,1.6)),'bp',2600,1.4),.8);mix(o,glass(.5,9,2200,4600,t=>t*1.6),.5);return norm(o,.5)});
+  B.sfx_frost_ring=many(2,()=>{const o=len(1.5);mix(o,tone(.7,92,38,.18,.04),1);mix(o,filt(noise(.6,hit(.003,.10)),'bp',1700,.6),1.4);mix(o,glass(1.4,46,1500,5200,t=>Math.exp(-t/.30)),.75,.02);mix(o,grains(1.2,90,2200,6200,.0005,.002,t=>.8*Math.exp(-t/.25)),.9,.02);return norm(o,.88)});
+  B.sfx_orb=many(2,()=>{const o=len(.7);mix(o,filt(noise(.6,hit(.05,.16)),'bp',U(900,1200),1.6),1);mix(o,tone(.6,U(410,440),260,.18,.03),.35);return norm(o,.55)});
+  B.sfx_orb_hit=many(3,()=>{const o=len(.7);mix(o,filt(noise(.2,hit(.001,.03)),'bp',2100,.8),1.2);mix(o,glass(.6,18,1700,4800,t=>Math.exp(-t/.14)),.8);mix(o,tone(.2,150,70,.05,.02),.5);return norm(o,.7)});
+  B.sfx_slip=many(2,()=>{const o=len(.7);mix(o,filt(noise(.65,t=>bell(.6,.8)(Math.min(t,.6))),'bp',700,.8),1.3);mix(o,filt(noise(.5,t=>bell(.45,.6)(Math.min(t,.45))),'bp',2800,1.5),.4,.08);return norm(o,.55)});
+  B.keen=many(3,()=>{const s=1.7,n=Math.round(s*SR),o=new Float32Array(n),f0=U(500,570);let p=0,q=0;for(let i=0;i<n;i++){const t=i/SR,u=t/s,f=f0*(1+.16*Math.sin(Math.PI*u)-.22*u*u)*(1+.012*Math.sin(TAU*5.2*t)*Math.min(1,t*2));p+=TAU*f/SR;q+=TAU*f*1.503/SR;o[i]=(Math.sin(p)*.7+Math.sin(q)*.22+Math.sin(p*2)*.10)*Math.pow(Math.sin(Math.PI*Math.min(1,u)),1.4)}mix(o,filt(noise(s,t=>.25*bell(s,.9)(t)),'bp',1500,2),.8);return norm(o,.5)});
   B.sfx_pack=many(1,()=>{const o=len(2);mix(o,bell_(146.8,1.9,.7),.8);mix(o,bell_(220,1.7,.55),.45,.09);return norm(o,.5)});
   B.sfx_victory=many(1,()=>{const o=len(4.5);[[146.8,0],[220,.28],[293.7,.56],[370,.84]].forEach(([f,t],i)=>mix(o,bell_(f,3.4,1.15),.8-.1*i,t));return norm(o,.65)});
   return B}

@@ -1,0 +1,17 @@
+{
+  "id": "skill_ember_rain",
+  "name": "Ember Rain",
+  "key": "KeyE",
+  "clip": "clip_player_cast_rain",
+  "move": "walk",
+  "cooldown": 5,
+  "cost": { "mana": 20 },
+  "rain": { "socket": "palm_l", "reach": 8, "radius": 2.1, "drops": 10, "after": 0.4, "over": 1.5, "fall": 0.4, "hits": 1.05 },
+  "damage": { "type": "fire", "amount": 9 },
+  "on": {
+    "start":   { "fx": "fx_fire_gather", "sfx": "sfx_fire_gather" },
+    "release": { "fx": "fx_rain_mark",   "sfx": "sfx_fire_launch" },
+    "fall":    { "fx": "fx_rain_drop" },
+    "hit":     { "fx": "fx_rain_hit",    "sfx": "sfx_ember_hit" }
+  }
+}

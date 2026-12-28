@@ -1,0 +1,36 @@
+// The Mourner and the cold: its distance, its orbs, slipping away, being broken off; and the two skills on E. Pictures in out/mourner*.png
+const run=require('./shot.cjs'),O={width:320,height:240};
+const setup=()=>{const g=window.g=game,V=g.pos.constructor;window.V=V;g.foe.wake=g.spider.wake=()=>{};window.log=[];g.bus.any((n,e)=>{if(/^orb|^slip|^chill|^skill|damage|death/.test(n)||(n==='attack.start'&&e.by==='mourner'))log.push(n+(e.skill?'='+e.skill.id.slice(6):'')+(e.to?':'+e.to:'')+(e.what?' '+e.what:''))});
+  window.st=(n=1,f)=>{for(let i=0;i<n;i++){f?.(i);g.step(1/60)}};window.aimAt=p=>{const v=new V(p.x,p.y||0,p.z).project(g.cam);g.mouse.set(v.x,v.y)};window.count=k=>log.filter(x=>x.startsWith(k)).length;
+  window.far=()=>Math.hypot(g.mourner.pos.x-g.pos.x,g.mourner.pos.z-g.pos.z);
+  window.fresh=(id='crossbow',x=22,z=1)=>{for(const e of g.enemies.list){e.state='off';e.root.visible=false;e.quiet?.()}g.keys.clear();g.player.release();g.vel.set(0,0,0);g.pos.set(x,0,z);g.skills.reset();g.skills.refill();g.player.revive(x,z);st(100,()=>aimAt({x:x+5,z}));if(g.player.style.id!==id){g.skills.swap();st(50)}log.length=0};
+  window.put=(x,z)=>{const m=g.mourner;m.spawn(g.pos,[x,z]);m.state='drift';m.t=0;m.rest=99;m.slipped=99;m.loop=false;m.left=()=>{};return m}};
+Promise.all([
+run(async p=>{await p.evaluate(setup);console.log('mourner',JSON.stringify(await p.evaluate(()=>{const o={},m=g.mourner,ready=()=>{m.rest=0;g.enemies.list[0].turnTo.t=0};
+  // where it likes to stand, starting near and far, with him standing still
+  for(const d of[2.9,6,11]){fresh();put(22+d,1);let lo=99,hi=0;st(420,i=>{if(i>240){lo=Math.min(lo,far());hi=Math.max(hi,far())}});(o.stands??=[]).push([d,+lo.toFixed(1),+hi.toFixed(1)])}
+  // twenty throws at someone who stands, jogs across, rolls ; how long the warning is
+  const duel=how=>{let hits=0,warn=0,n=12;for(let k=0;k<n;k++){fresh('crossbow',22,k%2?1:-1);put(28,0);m.casts=k%3;ready();const w0=g.wounds;let t0=0,t1=0,rolled=false;for(let i=0;i<190;i++){aimAt(m.pos);if(how==='jog')g.keys.add(k%2?'KeyA':'KeyD'),g.keys.add(k%2?'KeyW':'KeyD');if(how==='roll'){const q=m.orbs.list.find(b=>b.l>0&&Math.hypot(b.p.x-g.pos.x,b.p.z-g.pos.z)<2.0);if(q&&!rolled){rolled=true;g.keys.add('KeyA');g.keys.add('KeyS');g.roll()}}st();if(m.state==='cast'&&!t0)t0=i;if(count('orb.throw')&&!t1)t1=i;m.rest=99}warn=t1-t0;if(g.wounds>w0)hits++;g.keys.clear()}return[hits+'/'+n,+(warn/60).toFixed(2)]};
+  o.stand=duel('stand');o.jog=duel('jog');o.roll=duel('roll');
+  // cold slows him for a while
+  fresh();g.keys.add('KeyD');g.keys.add('KeyS');st(40,()=>aimAt({x:g.pos.x+4,z:g.pos.z}));const v0=g.vel.length();g.bus.emit('attack.hit',{by:'mourner',to:'player',pos:g.pos,dir:new V(0,0,1),amount:13,type:'cold',chill:1.8});st(70,()=>aimAt({x:g.pos.x+4,z:g.pos.z}));const v1=g.vel.length();st(70,()=>aimAt({x:g.pos.x+4,z:g.pos.z}));o.chilled_speed=[v0,v1,g.vel.length()].map(x=>+x.toFixed(1));g.keys.clear();
+  // a hit while it gathers breaks the orb; coming close makes it slip away
+  fresh();put(27,1);ready();st(20);const was=m.state;m.hurt(new V(1,0,0),10,'physical');m.rest=99;st(60);o.broken=[was,count('orb.throw'),count('orb.break')>0];
+  fresh();put(24,1);m.slipped=0;const d0=far();st(70);o.slip=[+d0.toFixed(1),+far().toFixed(1),count('slip')];fresh();put(26,1);let t=0;m.hp=36;g.player.press(1);while(m.hp>0&&t<900){aimAt({x:m.pos.x,y:1.2,z:m.pos.z});st();t++}g.player.release();o.killed_in_s=+(t/60).toFixed(1);st(130);o.gone=[m.state,m.root.visible];
+  // a wall between them
+  fresh();const L=g.enemies;o.nan=0;put(27,1);ready();st(60);g.setView(true);st(5);o.view=[m.root.visible,m.orbs.any];g.setView(false);
+  // it reaches him from anywhere, and stays inside the level
+  let out=0;fresh('crossbow',30,22);put(38,22.4);for(let i=0;i<900;i++){st();if(!isFinite(m.pos.x))o.nan++}o.reaches=far()<8.5;
+  let nan=0;g.scene.traverse(q=>{if(!isFinite(q.matrixWorld.elements[12]))nan++});o.nan+=nan;o.missing=[...g.library.missing];return o})).replace(/,"/g,',\n  "'))},O),
+run(async p=>{await p.evaluate(setup);console.log('skills',JSON.stringify(await p.evaluate(()=>{const o={},f=g.foe,h=(x,z)=>{f.spawn(g.pos);f.pos.set(x,0,z);f.gone.value=0;f.state='chase';f.go('Idle');f.rest=99;f.quick=1};
+  // frost ring: damage, how long it slows, how much
+  fresh();h(24.6,1);g.skills.press('KeyE');g.skills.release('KeyE');st(40);o.ring_damage=40-f.hp;const dist=()=>{const a=f.pos.clone();st(30);return f.pos.distanceTo(a)};g.pos.set(12,0,1);f.pos.set(24,0,1);f.state='chase';const slow=dist();let t=0;while(f.chill>0&&t<400){f.rest=99;st();t++}g.pos.set(12,0,1);f.pos.set(24,0,1);f.t=0;st(20);const quick=dist();o.slowed_to=+(slow/quick).toFixed(2);o.slowed_for_s=+((t+70)/60).toFixed(1);
+  fresh();h(26.8,1);g.skills.press('KeyE');g.skills.release('KeyE');st(40,()=>f.pos.set(26.8,0,1));o.ring_out_of_reach=40-f.hp;
+  // ember rain: where it lands, damage in the middle, nothing outside, reach limit
+  fresh('fire_hands');h(26,1);g.skills.press('KeyE');g.skills.release('KeyE');st(170,()=>{f.rest=99;if(f.alive)f.pos.set(26,0,1);aimAt({x:26,z:1})});o.rain=[count('skill.fall'),count('skill.hit=ember_rain'),+(40-f.hp).toFixed(1)];const at=[];g.bus.on('skill.fall',e=>at.push(e.pos.distanceTo(g.pos)));fresh('fire_hands');g.skills.press('KeyE');g.skills.release('KeyE');st(170,()=>aimAt({x:45,z:1}));o.furthest_drop=+Math.max(...at).toFixed(1);
+  fresh('fire_hands');g.skills.press('KeyE');g.skills.release('KeyE');st(10);g.roll();st(120);o.rain_dodged=[count('skill.cancel'),count('skill.fall'),Math.round(g.skills.mana.now)];
+  o.buttons=[...document.querySelectorAll('.skill[data-k]')].filter(b=>!b.hidden).map(b=>b.dataset.k.slice(6)).join('+')+' '+document.getElementById('alt2').textContent;o.missing=[...g.library.missing];return o})).replace(/,"/g,',\n  "'))},O),
+run(async p=>{await p.evaluate(setup);await p.addStyleTag({content:'body>*:not(canvas):not(#cold){visibility:hidden!important}'});let i=0;const snap=async()=>{await p.evaluate(()=>g.render());await p.screenshot({path:`${__dirname}/out/mourner${i++}.png`})};
+  await p.evaluate(()=>{fresh('crossbow',22,1);g.zoom(12);const m=put(22.6,-1.6);window.keep=()=>{m.pos.x+=(22.6-m.pos.x)*.5;m.pos.z+=(-1.6-m.pos.z)*.5;aimAt({x:m.pos.x,z:m.pos.z})};st(60,keep)});await snap();await p.evaluate(()=>{g.mourner.rest=0;g.enemies.list[0].turnTo.t=0;st(42,keep)});await snap();await p.evaluate(()=>{for(let i=0;i<60&&!count('orb.throw');i++)st(1,keep);st(5,keep)});await snap();
+  await p.evaluate(()=>{fresh('crossbow');g.zoom(11);for(const[k,x,z]of[['husk',24,2],['spider',20.5,2.8]]){const f=g.enemies.list.find(e=>e.kind===k);f.spawn(g.pos);f.pos.set(x,0,z);f.gone.value=0;f.root.visible=true;f.rest=99;if(k==='husk'){f.state='chase';f.go('Idle')}else{f.state='recover';f.t=-9;f.hop=0;f.plant()}}g.skills.press('KeyE');g.skills.release('KeyE');for(let i=0;i<60&&!count('skill.release');i++)st();st(12)});await snap();
+  await p.evaluate(()=>{fresh('fire_hands');g.zoom(12);g.skills.press('KeyE');g.skills.release('KeyE');st(76,()=>aimAt({x:24.5,z:0}))});await snap();await p.evaluate(()=>{g.clip;fresh();g.zoom(5.5);const m=put(22.5,-.6);m.slipped=99;st(150,()=>{m.pos.set(22.5,0,-.6);aimAt({x:24,z:3})})});await snap()},{width:640,height:560})]);

@@ -1,6 +1,6 @@
 {
   "bag": 24,
-  "drop": { "husk": 0.18, "spider": 0.22 },
+  "drop": { "husk": 0.18, "spider": 0.22, "mourner": 0.35 },
   "rarity": {
     "plain":  { "weight": 45, "gift": 0,  "affixes": 0 },
     "magic":  { "weight": 36, "gift": 50, "affixes": 1 },
@@ -25,7 +25,7 @@
     "cinder": "Dodging leaves a burst of fire where he stood",
     "ambush": "The first attack after a dodge does double damage",
     "stand":  "Stand still for a moment: half damage taken, 40% more dealt",
-    "free":   "Fire Bolt and Flame Wave cost no mana, but take twice as long to be ready"
+    "free":   "Skills cost no mana, but take twice as long to be ready"
   },
   "bases": {
     "coat":        { "outfit": "sellsword", "slot": "chest", "stats": { "speed": 4 } },
