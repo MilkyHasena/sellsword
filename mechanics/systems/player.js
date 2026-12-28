@@ -80,7 +80,7 @@ export function createPlayer({W,input,rig,enemies,marker,stats}){
 
   bus.on('attack.hit',e=>{if(e.to!=='player'||safe>0||W.view||fallen)return;safe=HURT.safe;stun=HURT.stun;wounds++;stopAct();roll=null;want=0;vel.copy(e.dir).multiplyScalar(HURT.push);leanV.addScaledVector(e.dir,HURT.lean);jolt=.05;if(e.chill){chilled=e.chill;say('chill',{time:e.chill})}bus.emit('damage',{to:'player',by:e.by,pos,dir:e.dir,amount:e.amount*stats.taken*(braced()?GEAR.stand.takes:1),type:e.type})});
   return{pos,vel,shots,update:play,aimFrom,power,spread,socket:(name,out)=>rig.socket(name,out),
-    fall(){stopAct();fallen={t:0};roll=null;rollW=0;marker.show(false)},revive(x,z){fallen=null;pos.set(x,0,z);yaw=aimYaw=.7;torso=head=0;safe=1.5;aimed=chilled=0;marker.show(true);this.reset()},get fallen(){return!!fallen},
+    fall(){stopAct();fallen={t:0};roll=null;rollW=0;marker.show(false)},revive(x,z,face=.7){fallen=null;pos.set(x,0,z);yaw=aimYaw=face;torso=head=0;safe=1.5;aimed=chilled=0;marker.show(true);this.reset()},get fallen(){return!!fallen},
     act(a){if(fallen||act||roll||rollW>.35||stun>0||W.view)return false;if(a.face&&Math.abs(wrap(aimYaw-yaw-torso))>.8){ready=.25;return false}act={...a,t:0,done:false};if(a.move==='walk')aimed=Math.max(aimed,.12);return true},
     dodge(){want=FEEL.buffer},shoot(){shotAsk=CROSSBOW.ask},
     press(id){trigger=id;shotAsk=CROSSBOW.ask},release(id){if(id===undefined||id===trigger)trigger=null},

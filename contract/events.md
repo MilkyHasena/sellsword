@@ -28,6 +28,10 @@ One part of the game announces what happened. Others react. The code is `contrac
 | `orb.break` | enemies | `by who` | It stops gathering an orb: thrown, broken off or gone |
 | `slip` `slip.end` | enemies | `by pos` | A Mourner vanishes, and is back somewhere else |
 | `chill` | player | `by pos time` | Cold slows him for `time` seconds |
+| `loot.leave` `bag.full` | mechanics | `by pos`, `item` | He threw it away, or there was no room to pick it up |
+| `level.enter` | game | `name level` | He arrives in a level |
+| `way.open` | game | `pos again` | The way to the other level is open |
+| `menu.draw` | game | | The settings were drawn again |
 | `wear` | clothes | `by pos item`, `slot` for a single piece | He put something on |
 | `pack.clear` | enemies | `pack pos` | The last one of a pack is gone |
 | `level.clear` | enemies | `time` | Every pack is gone |

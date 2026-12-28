@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import {clamp} from '../contract/math.js';
 import {BRAZ} from './level.js';
+// How each level is lit. moon: colour and strength, hemi: the soft light from all sides, sky: strength of the reflections
+const MOOD=[{moon:[0xa9c4f0,2.5],hemi:.42,sky:.62,fog:[0x0b0f14,.026],back:0x07090c,lamp:12},
+  {moon:[0x74c4b8,1.7],hemi:.44,sky:.42,fog:[0x061110,.030],back:0x020505,lamp:14.5}];
 // Moonlight, the light around the hero, the fires and the candlelight.
 export function createLights({scene,renderer,time,calm}){
   { // small painted night sky for reflections: cold above, embers around the horizon
@@ -14,13 +17,16 @@ export function createLights({scene,renderer,time,calm}){
   const burn=(x,z)=>{const o=BRAZ.map(b=>[b,Math.hypot(b[0]-x,b[1]-z)]).sort((a,b)=>a[1]-b[1]).slice(0,5),lim=o[4][1],near=o.slice(0,4);const free=fires.filter(f=>{const m=near.findIndex(q=>q[0]===f.b);if(m<0)return true;f.k=clamp((lim-near[m][1])/1.6,0,1);near.splice(m,1);return false});
     for(const f of free){const q=near.shift();f.b=q[0];f.w[0]=q[0][0];f.w[1]=q[0][1];f.l.position.set(q[0][0],1.75,q[0][1]);f.s=q[0][0]*7.3;f.k=clamp((lim-q[1])/1.6,0,1)}};
 
-  const vigil=new THREE.PointLight(0xffa04e,7,6.5,1.6);scene.add(vigil);const VIG=[[-3.45,-3.45],[56.8,-5.7],[57.9,23.7]]; // candlelight: the two statues and the altar
+  const vigil=new THREE.PointLight(0xffa04e,7,6.5,1.6);scene.add(vigil);const VIG=[[-3.45,-3.45],[56.8,-5.7],[57.9,23.7],[136,-3.2],[129.6,-2.6],[142.4,-2.6],[110.6,17.1]]; // candlelight: the two statues and the altar
+  const pool=new THREE.PointLight(0x3fd8c0,0,13,1.3);pool.position.set(136,1.5,28); // the water of the flooded hall
+  let mood=MOOD[0];
+  const show=n=>{mood=MOOD[n];moon.color.set(mood.moon[0]);moon.intensity=mood.moon[1];scene.environmentIntensity=mood.sky;scene.fog.color.set(mood.fog[0]);scene.fog.density=mood.fog[1];scene.background.set(mood.back);pool.intensity=n?15:0;if(n)scene.add(pool);else pool.removeFromParent()};
   // c is what the camera looks at, pos is where he stands
   function update(c,pos,view){
     moon.position.set(c.x-13,16,c.z+2.5);moon.target.position.set(c.x,0,c.z);moon.target.updateMatrixWorld();
-    lamp.position.set(pos.x+1.1,2.9,pos.z+1.5);lamp.intensity=view?15:12;hemi.intensity=view?.9:.42;
+    lamp.position.set(pos.x+1.1,2.9,pos.z+1.5);lamp.intensity=view?15:mood.lamp;hemi.intensity=view?.9:mood.hemi;
     burn(c.x,c.z);
     for(const f of fires){const t=time.value;f.l.intensity=17*f.k*(calm?1:1+.13*Math.sin(t*9+f.s)+.09*Math.sin(t*23+f.s*2)+.07*Math.sin(t*4.1+f.s));}
     {let b=VIG[0],bd=1e9;for(const v of VIG){const d=Math.hypot(v[0]-c.x,v[1]-c.z);if(d<bd){bd=d;b=v}}vigil.position.set(b[0],1.15,b[1]);vigil.userData.k=clamp((17-bd)/5,0,1)}
     vigil.intensity=8*vigil.userData.k*(calm?1:1+.07*Math.sin(time.value*7.1)+.05*Math.sin(time.value*13.7));}
-  return{fires,update}}
+  return{fires,update,show}}

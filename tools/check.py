@@ -107,12 +107,18 @@ for k in('bare','start'):
 import math
 P=json.loads(rd('environment/export/plan.js').split('PLAN=')[1].rstrip().rstrip(';')); room=lambda x,z:any(a<=x<=b and c<=z<=d for a,b,c,d in P['rects']) and all(math.hypot(x-u,z-v)>w+.55 for u,v,w in P['cols'])
 kinds=set(re.findall(r'(\w+):\d',re.search(r'POOL=\{([^}]*)\}',rd('enemies/enemies.js'))[1]))
-for l in re.findall(r"\{id:.*?\}",rd('environment/encounters.js')):
-    n=re.search(r"id:'([^']+)'",l)[1]; x,z=map(float,re.search(r'at:\[([-\d.]+),([-\d.]+)\]',l).groups()); q=float(re.search(r'\br:([\d.]+)',l)[1]); c={k:int(v) for k,v in re.findall(r'(\w+):(\d+)',l) if k not in('r','near','after')}
-    for k in c:
-        if k not in kinds: bad.append(f'packs: {n} asks for {k}, which is not in enemies/enemies.js')
-    free=sum(room(x+i*.5,z+j*.5) for i in range(-20,21) for j in range(-20,21) if math.hypot(i*.5,j*.5)<=q)*.25
-    if free<2.2*sum(c.values()): bad.append(f'packs: {n} has {sum(c.values())} enemies but only {free:.0f} square metres of free ground')
+for lv in re.split(r"\n  \{id:'",rd('environment/encounters.js'))[1:]:
+    name=lv.split("'")[0]; areas=re.findall(r"\{id:'([^']+)',at:\[([-\d.]+),([-\d.]+)\],r:([\d.]+)",lv); waves=[{k:int(v) for k,v in re.findall(r'(\w+):(\d+)',w)} for w in re.findall(r'\{([^{}]*)\}',lv[lv.index('waves:'):])]
+    if len(areas)!=len(waves): bad.append(f'packs: {name} has {len(areas)} areas but {len(waves)} waves')
+    for w in waves:
+        for k in w:
+            if k not in kinds: bad.append(f'packs: a wave of {name} asks for {k}, which is not in enemies/enemies.js')
+    most=max(sum(w.values()) for w in waves)
+    for n,x,z,q in areas: # any wave can come up in any area
+        x,z,q=float(x),float(z),float(q); free=sum(room(x+i*.5,z+j*.5) for i in range(-20,21) for j in range(-20,21) if math.hypot(i*.5,j*.5)<=q)*.25
+        if free<2.2*most: bad.append(f'packs: {n} may have to hold {most} enemies but has only {free:.0f} square metres of free ground')
+    for what,p in(('start',re.search(r'start:\[([-\d.]+),([-\d.]+)\]',lv)),('way',re.search(r'way:\{at:\[([-\d.]+),([-\d.]+)\]',lv))):
+        if not room(float(p[1]),float(p[2])): bad.append(f'levels: the {what} of {name} is not on free ground')
 # sizes
 B=json.loads(rd('contract/budgets.json')); tri=lambda j:sum(j['accessors'][p['indices']]['count']//3 for m in j['meshes'] for p in m['primitives'])
 def size(what,n,q,unit):

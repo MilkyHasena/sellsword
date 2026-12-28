@@ -1,7 +1,7 @@
 // The shape of the level: where you can stand, what is solid, and the way from one place to another.
 import {PLAN} from './export/plan.js';
 export const RECTS=PLAN.rects,COLS=PLAN.cols,BRAZ=PLAN.braziers,TALL=PLAN.tall,WALLS=PLAN.walls,TREES=PLAN.trees,WELL=[6.7,.7];
-const X0=-10.6,Z0=-10.6,C=.4,NX=192,NZ=106; // the pathfinding grid
+const X0=-10.6,Z0=-10.6,C=.4,NX=398,NZ=168; // the pathfinding grid, over both levels
 export const inside=(x,z)=>{for(const r of RECTS)if(x>=r[0]&&x<=r[1]&&z>=r[2]&&z<=r[3])return true;return false};
 // Keep a point on walkable ground. Returns true if it had to be moved.
 export function bound(p){if(inside(p.x,p.z))return false;let b=1e9,bx=0,bz=0;for(const r of RECTS){const x=Math.min(r[1],Math.max(r[0],p.x)),z=Math.min(r[3],Math.max(r[2],p.z)),d=(x-p.x)**2+(z-p.z)**2;if(d<b){b=d;bx=x;bz=z}}p.x=bx;p.z=bz;return true}

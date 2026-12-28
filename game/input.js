@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {clamp} from '../contract/math.js';
+import {keys as K} from './keys.js';
 const $=i=>document.getElementById(i);
 // Keyboard, mouse and touch. It only records what is pressed and passes on requests; what they do is decided in mechanics/.
 export function createInput(W){
@@ -12,12 +13,13 @@ export function createInput(W){
   // connected once the player, camera and enemies exist
   input.connect=({player,camera,wake,skills,life})=>{
     // skills: their own key from the data file, and the right mouse button for the first one
-    const free=e=>!(W.view||e.ctrlKey||e.metaKey||e.altKey||e.repeat);
-    addEventListener('keydown',e=>{if(!free(e))return;if(e.code==='Digit1'||e.code==='Numpad1')life.drink();else if(e.code==='KeyX')skills.swap();else if(skills.press(e.code))wake()});addEventListener('keyup',e=>skills.release(e.code));
+    const free=e=>!(W.view||W.paused||e.ctrlKey||e.metaKey||e.altKey||e.repeat);
+    addEventListener('keydown',e=>{if(!free(e))return;const c=K.code(e);if(c==='Digit1'||c==='Numpad1')life.drink();else if(c==='KeyX')skills.swap();else if(c&&skills.press(c))wake()});addEventListener('keyup',e=>skills.release(K.code(e)));
     canvas.addEventListener('mousedown',e=>{if(e.button===2&&!W.view&&skills.press('alt'))wake()});addEventListener('mouseup',e=>{if(e.button===2)skills.release('alt')});
     addEventListener('blur',()=>skills.letGo());
-  addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||(e.target.tagName==='INPUT'&&!/^Key/.test(e.code))||e.target.tagName==='SELECT')return;if(SHIFT[e.code])keys.add(e.code);else if(MOVE[e.code]||(e.code==='Space'&&!W.view)){if(e.code==='Space'&&e.target.tagName==='BUTTON')return;e.preventDefault();keys.add(e.code);if(e.code==='Space'&&!e.repeat)player.dodge();wake()}});
-  addEventListener('keyup',e=>keys.delete(e.code));
+  addEventListener('keydown',e=>{if(W.paused||e.metaKey||(e.ctrlKey&&!/^Control/.test(e.code))||(e.altKey&&!/^Alt/.test(e.code))||e.target.tagName==='SELECT')return;const c=K.code(e);if(e.target.tagName==='INPUT'&&!/^Key/.test(e.code))return;
+    if(SHIFT[c])keys.add(c);else if(MOVE[c]||(c==='Space'&&!W.view)){if((e.code==='Space'||e.code==='Enter')&&e.target.tagName==='BUTTON')return;e.preventDefault();keys.add(c);if(c==='Space'&&!e.repeat)player.dodge();wake()}});
+  addEventListener('keyup',e=>keys.delete(K.code(e)));
     addEventListener('blur',()=>{keys.clear();player.release();foc()});addEventListener('focus',foc);
   addEventListener('pointermove',e=>{const stick=input.stick;if(stick&&e.pointerId===stick.id){stick.x=clamp((e.clientX-stick.ox)/46,-1,1);stick.y=clamp((e.clientY-stick.oy)/46,-1,1);stick.run=Math.hypot(e.clientX-stick.ox,e.clientY-stick.oy)>74;$('stick').firstElementChild.style.transform=`translate(${stick.x*40}px,${stick.y*40}px)`;return}
     if(W.view&&input.drag){camera.turn(e.clientX-input.drag.x,e.clientY-input.drag.y);input.drag={x:e.clientX,y:e.clientY}}setM(e)});

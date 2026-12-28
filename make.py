@@ -53,14 +53,15 @@ def spider(): o='enemies/spider/source/'; py(o+'model.py'); gltf('quantize',o+'o
 def mourner(): o='enemies/mourner/source/'; py(o+'model.py'); gltf('quantize',o+'out/mourner.glb','enemies/mourner/export/mourner.glb',*Q(position=14,normal=8,weight=8,color=8)); sizes()
 def courtyard(): k='environment/kit/'; py(k+'tex.py'); py(k+'courtyard.py'); gltf('quantize',k+'out/env.glb',EN+'courtyard.glb',*Q(position=14,normal=8,texcoord=16,color=8)); py(k+'plan.py'); sizes()
 def level(): k='environment/kit/'; py(k+'world.py'); gltf('quantize',k+'out/world.glb',EN+'world.glb',*Q(position=14,normal=8,texcoord=16,color=8)); py(k+'plan.py'); sizes()
+def crypts(): k='environment/kit/'; py(k+'crypts.py'); gltf('quantize',k+'out/crypts.glb',EN+'crypts.glb',*Q(position=14,normal=8,texcoord=16,color=8)); py(k+'plan.py'); sizes()
 def sizes():
     """file sizes for the loading bar"""
-    f=[CH+'mercenary.glb',EN+'courtyard.glb',EN+'world.glb',*sorted(glob.glob('enemies/*/export/*.glb')),*sorted(glob.glob(CH+'tex/*')),*glob.glob('clothes/export/sellsword.glb'),*sorted(glob.glob(EN+'tex/*'))]; z={'./'+x.replace(os.sep,'/'):os.path.getsize(x) for x in f}
+    f=[CH+'mercenary.glb',EN+'courtyard.glb',EN+'world.glb',EN+'crypts.glb',*sorted(glob.glob('enemies/*/export/*.glb')),*sorted(glob.glob(CH+'tex/*')),*glob.glob('clothes/export/sellsword.glb'),*sorted(glob.glob(EN+'tex/*'))]; z={'./'+x.replace(os.sep,'/'):os.path.getsize(x) for x in f}
     open('game/sizes.js','w',encoding='utf8').write('// Written by make.py.\nexport const SIZES='+json.dumps(z,separators=(',',':'))+';\n'); print('the page loads',round(sum(z.values())/1e6,1),'MB')
 def serve():
     import http.server; H=http.server.SimpleHTTPRequestHandler; H.extensions_map.update({'.js':'text/javascript','.glb':'model/gltf-binary'})
     print('http://localhost:8000  (Ctrl+C to stop)'); http.server.ThreadingHTTPServer(('127.0.0.1',8000),H).serve_forever()
-ALL=['golden','feel','metric','cloth','walkall','input','audio-rates','fight','spider-fight','dodge','gaits','level','controls','skill','style','loot','mourner','reach','run','clothes']
+ALL=['golden','feel','metric','cloth','walkall','input','audio-rates','fight','spider-fight','dodge','gaits','level','controls','skill','style','loot','mourner','reach','menu','run','clothes']
 def test():
     os.makedirs('tools/tests/out',exist_ok=True)
     for t in sys.argv[2:] or ALL: print('---',t,flush=True); subprocess.run(['node',f'tools/tests/{t}.cjs'],check=True)
@@ -80,6 +81,6 @@ def pack():
     for f in page_files(): os.makedirs(os.path.dirname('dist/'+f),exist_ok=True); shutil.copy(f,'dist/'+f)
     print('dist/:',len(page_files()),'files,',round(sum(map(os.path.getsize,page_files()))/1e6,1),'MB')
 if __name__=='__main__':
-    c=dict(character=character,animation=animation,clothes=clothes,husk=husk,spider=spider,mourner=mourner,courtyard=courtyard,level=level,sizes=sizes,serve=serve,test=test,check=check,run=run,pack=pack).get(sys.argv[1] if len(sys.argv)>1 else '')
+    c=dict(character=character,animation=animation,clothes=clothes,husk=husk,spider=spider,mourner=mourner,courtyard=courtyard,level=level,crypts=crypts,sizes=sizes,serve=serve,test=test,check=check,run=run,pack=pack).get(sys.argv[1] if len(sys.argv)>1 else '')
     if not c: sys.exit(__doc__)
     c()

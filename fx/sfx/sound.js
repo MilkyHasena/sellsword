@@ -85,9 +85,9 @@ export function synth(seed=7){
   return B}
 
 export class Sound{
-  constructor(){this.raw=synth();this.on=true;this.ctx=null;this.last={};this.ground=()=>'stone';this.calls=0;this.fires=[];this.dead=false;this.voices=0;
+  constructor(){this.raw=synth();this.on=true;this.volume=1;this.ctx=null;this.last={};this.ground=()=>'stone';this.calls=0;this.fires=[];this.dead=false;this.voices=0;
     // Sound is an extra: if any of it fails, switch it off and let the game carry on.
-    for(const m of['start','play','step','sway','roll','hit','land','from','shoot','wound','frame','set','hidden']){const f=this[m].bind(this);this[m]=(...a)=>{if(this.dead)return;try{return f(...a)}catch(e){this.dead=true;this.on=false;try{this.ctx?.close()}catch{}this.ctx=null;console.warn('Sound switched off:',e.message);this.failed?.()}}}}
+    for(const m of['start','play','step','sway','roll','hit','land','from','shoot','wound','frame','set','hidden','loud']){const f=this[m].bind(this);this[m]=(...a)=>{if(this.dead)return;try{return f(...a)}catch(e){this.dead=true;this.on=false;try{this.ctx?.close()}catch{}this.ctx=null;console.warn('Sound switched off:',e.message);this.failed?.()}}}}
   // Browsers allow sound only after a click or key press, so this is called from those.
   start(ctx){
     if(this.ctx){if(this.on&&this.ctx.state==='suspended'&&!document.hidden)this.ctx.resume();return}
@@ -97,7 +97,7 @@ export class Sound{
     for(const k in this.raw)if(k!=='echo')this.b[k]=this.raw[k].map(x=>{const b=c.createBuffer(1,x.length,SR);b.copyToChannel(x,0);return b});
     const G=(g,to)=>{const n=c.createGain();n.gain.value=g;n.connect(to);return n};
     const lim=c.createDynamicsCompressor();lim.threshold.value=-9;lim.ratio.value=8;lim.knee.value=8;lim.attack.value=.003;lim.release.value=.16;lim.connect(c.destination);
-    this.out=G(0,lim);this.out.gain.setTargetAtTime(.9,c.currentTime,.25);
+    this.out=G(0,lim);this.out.gain.setTargetAtTime(.9*this.volume,c.currentTime,.25);
     const e=c.createConvolver(),k=SR/c.sampleRate,eb=c.createBuffer(2,Math.floor(this.raw.echo[0].length/k)-1,c.sampleRate);
     // the echo must be at the device's own rate (44.1, 48, 96 kHz...), or the browser refuses it
     this.raw.echo.forEach((x,i)=>eb.copyToChannel(k===1?x.subarray(0,eb.length):Float32Array.from({length:eb.length},(_,j)=>{const p=j*k,a=p|0;return x[a]+(x[a+1]-x[a])*(p-a)}),i));e.buffer=eb;e.connect(G(.55,this.out));this.dry=G(1,this.out);this.send=G(1,e);
@@ -126,6 +126,8 @@ export class Sound{
   frame(p,rx,rz,well){this.ear={x:p.x,z:p.z,rx,rz};const c=this.ctx;if(!c)return;const t=this.offline?this.t:c.currentTime,s=(a,v)=>a.setTargetAtTime(v,t,.09);
     for(const f of this.fires){const x=f.w[0]-p.x,z=f.w[1]-p.z,d=Math.hypot(x,z);s(f.v.gain,1.25/(1+Math.pow(d/1.5,2)));s(f.p.pan,Math.max(-.8,Math.min(.8,(x*rx+z*rz)/(d+1.2)))) }
     if(well&&t>this.dripAt){this.dripAt=t+1.3+Math.random()*3.2;const x=well[0]-p.x,z=well[1]-p.z,d=Math.hypot(x,z);if(d<6)this.play('drip',.42/(1+d*d*.16),{wet:1.6,pan:Math.max(-.7,Math.min(.7,(x*rx+z*rz)/(d+1.2))),vary:.12})}}
-  set(on){this.on=on;const c=this.ctx;if(!on&&c){this.out.gain.setTargetAtTime(0,c.currentTime,.05);setTimeout(()=>{if(!this.on)c.suspend()},260)}else if(on){this.start();if(c){c.resume();this.out.gain.setTargetAtTime(.9,c.currentTime,.08)}}}
+  set(on){this.on=on;const c=this.ctx;if(!on&&c){this.out.gain.setTargetAtTime(0,c.currentTime,.05);setTimeout(()=>{if(!this.on)c.suspend()},260)}else if(on){this.start();if(c){c.resume();this.out.gain.setTargetAtTime(.9*this.volume,c.currentTime,.08)}}}
+  // 0 to 1
+  loud(v){this.volume=v;if(this.ctx&&this.on)this.out.gain.setTargetAtTime(.9*v,this.ctx.currentTime,.05)}
   hidden(h){const c=this.ctx;if(c&&this.on)h?c.suspend():c.resume()}
 }

@@ -20,6 +20,8 @@ export function createReactions({bus,snd,dust,library}){
       chill(e){from('sfx_orb_hit',.3,e.pos,{rate:.7,wet:.4})},
       brace(e){from('plate',.22,e.pos,{rate:.8,wet:.4});puff(e.pos,5,.35)},
       'gear.burst'(e){library.show('fx_fire_burst',e);from('sfx_fire_burst',.5,e.pos,{rate:1.2,wet:.6})},
+      'loot.leave'(e){from('cloth',.3,e.pos,{rate:.9});from('sfx_take',.2,e.pos,{rate:.8,at:.1})},
+      'bag.full'(e){from('buckle',.2,e.pos,{rate:.8})},
       'loot.take'(e){from('sfx_take',e.rarity==='plain'?.35:.5,e.pos,{wet:.3})},
       heal(e){from('sfx_drink',.5,e.pos,{wet:.15})},
       'flask.fill'(e){from('tick',.35,e.pos,{rate:.7})}},
@@ -70,6 +72,7 @@ export function createReactions({bus,snd,dust,library}){
   // things on the ground keep their light until they are picked up
   const lying=new Map;
   bus.on('loot.drop',e=>{lying.get(e.drop)?.();lying.set(e.drop,library.show('fx_loot',e));if(!e.again)from(e.rarity==='unique'?'sfx_loot_unique':e.rarity==='rare'?'sfx_loot_rare':'sfx_loot',e.rarity==='plain'?.25:e.rarity==='magic'?.4:.65,e.pos,{at:.38,wet:.6})});
+  bus.on('way.open',e=>{lying.get('way')?.();lying.set('way',library.show('fx_way',e));if(!e.again)from('sfx_loot_unique',.4,e.pos,{rate:.6,wet:1})});
   bus.on('loot.gone',e=>{lying.get(e.drop)?.();lying.delete(e.drop)});
   bus.on('skill.fall',e=>show('fall',e));
   bus.on('skill.split',e=>show('flight',e));

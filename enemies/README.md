@@ -16,7 +16,7 @@ An enemy never plays a sound or takes the player's health. It announces events w
 
 **Practice:** in the browser console, `game.practice()` brings back one husk and one spider that keep returning and can't kill him.
 
-**Add one:** copy `husk/`, add it to `KINDS` and `POOL` in `enemies.js` and to a pack in `environment/encounters.js`, add its reactions in `fx/reactions.js`.
+**Add one:** copy `husk/`, add it to `KINDS` and `POOL` in `enemies.js` and to a wave in `environment/encounters.js`, add its reactions in `fx/reactions.js`.
 **Rebuild:** `python make.py husk`, `spider` or `mourner`. **Test:** `python make.py test fight spider-fight mourner dodge reach run`. `reach` checks that every kind can get to him from anywhere.
 
 **Cold:** `enemies.js` slows any enemy whose `chill` is above 0. A skill sets it with `"chill": seconds` in its file.
