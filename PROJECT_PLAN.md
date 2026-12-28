@@ -9,7 +9,7 @@
 
 ## Where the project stands today
 
-**Stages 0 to 6 are done.** The source is on GitHub, the code is split into the folders below, Fire Bolt runs from a single data file, and the level can be won or lost against seven packs of enemies. He has three outfits, and any piece can be swapped while playing. He can fight with the crossbow or with fire in both hands. Enemies drop items that change his numbers, his looks and, for the unique ones, the rules. Stage 7 has begun with a third enemy, the Mourner, cold damage, a second skill for each style, and a second level, the crypts. Packs build up from one husk to all three kinds. Esc opens a menu with levels, keys and settings.
+**Stages 0 to 6 are done.** The source is on GitHub, the code is split into the folders below, Fire Bolt runs from a single data file, and the level can be won or lost against seven packs of enemies. He has three outfits, and any piece can be swapped while playing. He can fight with the crossbow or with fire in both hands. Enemies drop items that change his numbers, his looks and, for the unique ones, the rules. Stage 7 has begun with a third enemy, the Mourner, cold damage, a second skill for each style, and a second level, the crypts, with a boss, the Tallow King. Packs build up from one husk to all three kinds. Esc opens a menu with levels, keys and settings.
 
 | Area | Today | Next |
 |---|---|---|

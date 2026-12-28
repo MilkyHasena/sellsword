@@ -15,7 +15,7 @@ The first outfit, `sellsword`, is still tailored in `character/source/build.py`,
 
 **Look at one:** `python make.py serve`, press **C**, then **Inspect rig** to see it on any clip.
 
-In the game he shows what he wears from his bag (`mechanics/items/loot.json`). The Clothes panel puts another look over it without changing his bonuses.
+In the game he shows what he wears from his bag (`mechanics/items/loot.json`). Every item has its own colours, so two coats never look alike. The Clothes panel puts another look over it without changing his bonuses, until he puts on something new in that slot.
 
 **Make a new outfit**
 1. Copy `source/warden.py`. The tools are in `tools/blender/tailor.py`: it gives you his body and ways to lay cloth, bands and plates on it.

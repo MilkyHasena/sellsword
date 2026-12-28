@@ -30,7 +30,9 @@ export function createPlayer({W,input,rig,enemies,marker,stats}){
   function fight(dt){safe-=dt;stun-=dt;shoot(dt);shots.update(dt,enemies.list);enemies.update(dt,pos,!!roll&&roll.t<RD*ROLL.safe)}
   const pos=new V(0,0,1.2),vel=new V(),lv=new V(),wish=new V(),CR=new V(1,0,-1).normalize(),CD=new V(1,0,1).normalize();
   let yaw=.7,aimYaw=.7,torso=0,head=0,turning=false,want=0,roll=null,cool=0,pitch=0,rollW=0,rollT=0;
-  function solids(){for(const[x,z,r]of COLS){const dx=pos.x-x,dz=pos.z-z,d=Math.hypot(dx,dz),m=r+BODY;if(d<m&&d>1e-5){const nx=dx/d,nz=dz/d;pos.x=x+nx*m;pos.z=z+nz*m;const k=vel.x*nx+vel.z*nz;if(k<0){vel.x-=nx*k;vel.z-=nz*k}}}tmp.copy(pos);if(bound(pos)){
+  function solids(){for(const[x,z,r]of COLS){const dx=pos.x-x,dz=pos.z-z,d=Math.hypot(dx,dz),m=r+BODY;if(d<m&&d>1e-5){const nx=dx/d,nz=dz/d;pos.x=x+nx*m;pos.z=z+nz*m;const k=vel.x*nx+vel.z*nz;if(k<0){vel.x-=nx*k;vel.z-=nz*k}}}
+    for(const f of enemies.list)if(f.big){const dx=pos.x-f.pos.x,dz=pos.z-f.pos.z,d=Math.hypot(dx,dz),m=f.body+BODY;if(d<m&&d>1e-5){pos.x=f.pos.x+dx/d*m;pos.z=f.pos.z+dz/d*m}} // someone too big to push aside
+    tmp.copy(pos);if(bound(pos)){
       // brushing past the edge of a gateway: slide around it instead of catching on it
       const bx=Math.abs(tmp.x-pos.x)>1e-6,bz=Math.abs(tmp.z-pos.z)>1e-6,go=Math.min(.05,vel.length()*.016);if(bx!==bz&&!roll)for(const s of[.05,-.05,.15,-.15,.3,-.3])if(bx?inside(tmp.x,pos.z+s):inside(pos.x+s,tmp.z)){const k=Math.sign(s)*Math.min(Math.abs(s),go);if(bx)pos.z+=k;else pos.x+=k;return}
       if(Math.abs(tmp.x-pos.x)>1e-6)vel.x=0;if(Math.abs(tmp.z-pos.z)>1e-6)vel.z=0}}
@@ -91,5 +93,5 @@ export function createPlayer({W,input,rig,enemies,marker,stats}){
     // standing still with nothing going on, for when the viewer opens or closes
     reset(){stopAct();trigger=null;shotAsk=0;stun=0;shots.clear();roll=null;rollW=0;vel.set(0,0,0);rig.reset()},
     face(a){yaw=a},straighten(){yaw=wrap(yaw)},
-    get aim(){return aim},get chilled(){return Math.max(0,chilled)},get wounds(){return wounds},get jolt(){return jolt},get rolling(){return!!roll},get spr(){return spr},get yaw(){return yaw},
+    get aim(){return aim},get chilled(){return Math.max(0,chilled)},get wounds(){return wounds},shake(k){jolt=Math.max(jolt,k)},get jolt(){return jolt},get rolling(){return!!roll},get spr(){return spr},get yaw(){return yaw},
     get state(){return{act,spr,aimed,yaw,aimYaw,torso,head,roll,rollW,phi,turning,view:W.view}}}}

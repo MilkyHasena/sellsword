@@ -12,6 +12,10 @@
   "enemies/*/export/*.glb": {
    "limit": 15000,
    "most": 95000
+  },
+  "enemies/king/export/*.glb": {
+   "limit": 32000,
+   "most": 45000
   }
  },
  "megabytes": {

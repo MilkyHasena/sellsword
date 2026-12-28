@@ -59,6 +59,20 @@ export function createReactions({bus,snd,dust,library}){
       damage(e){puff(e.pos,4,.3,1.1);if(!e.dead)from('keen',.22,e.pos,{rate:1.4,wet:.5})},
       death(e){from('keen',.5,e.pos,{rate:.8,wet:1})},
       fall(e){from('cloth',.5,e.pos,{rate:.7,wet:.5});puff(e.pos,7,.45)}},
+    king:{
+      spawn(e){from('bones',.5,e.pos,{wet:.8})},
+      roar(e){from('king_roar',.95,e.pos,{wet:1});puff(e.pos,10,.8,.2)},
+      step(e){from(e.fist?'king_fist':'king_step',e.fist?.34:.20,e.pos,{wet:.5,vary:.12});puff(e.pos,e.fist?4:2,.4)},
+      'attack.start'(e){from('bones',.4,e.pos,{wet:.5,rate:e.what==='slam'?.8:1});from('king_growl',.45,e.pos,{wet:.6,rate:e.what==='throw'?1.15:.95})},
+      'attack.dash'(e){from('whoosh',.6,e.pos,{rate:.62,wet:.4})},
+      'slam.mark'(e){library.show('fx_slam_mark',e)},
+      'slam.hit'(e){library.show('fx_slam',e);from('king_slam',1,e.pos,{wet:.9})},
+      'slam.wave'(e){library.show('fx_fire_wave',e);from('sfx_flame_wave',.6,e.pos,{rate:.75,wet:.8})},
+      'orb.throw'(e){library.show('fx_ember',{...e,shot:e.orb});from('sfx_ember',.4,e.pos,{rate:.8,wet:.5})},
+      'orb.hit'(e){library.show('fx_ember_hit',e);from('sfx_ember_hit',e.what==='air'?.12:.4,e.pos,{wet:.5})},
+      damage(e){if(!e.dead)from('bones',.16,e.pos,{rate:1.3,wet:.3,vary:.15});else from('king_roar',.9,e.pos,{rate:.78,wet:1})},
+      fall(e){from('king_slam',.9,e.pos,{rate:.8,wet:1});from('bones',.8,e.pos,{at:.1,wet:.8});library.show('fx_slam',{...e,radius:1.6})},
+      death(e){puff(e.pos,14,1,.4)}},
     shot:{
       'shot.hit'(e){if(e.what==='stone'){dust.puff(e.pos.x-e.dir.x*.1,e.pos.z-e.dir.z*.1,5,.3,e.pos.y);from('tick',.34,e.pos,{wet:.9})}else from('strike',.6,e.pos,{wet:.4})}}};
   // Skills name their own effects and sounds in their data file, one pair for each moment. A cast's effect ends when it is released or broken off.

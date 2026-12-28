@@ -108,7 +108,7 @@ import math
 P=json.loads(rd('environment/export/plan.js').split('PLAN=')[1].rstrip().rstrip(';')); room=lambda x,z:any(a<=x<=b and c<=z<=d for a,b,c,d in P['rects']) and all(math.hypot(x-u,z-v)>w+.55 for u,v,w in P['cols'])
 kinds=set(re.findall(r'(\w+):\d',re.search(r'POOL=\{([^}]*)\}',rd('enemies/enemies.js'))[1]))
 for lv in re.split(r"\n  \{id:'",rd('environment/encounters.js'))[1:]:
-    name=lv.split("'")[0]; areas=re.findall(r"\{id:'([^']+)',at:\[([-\d.]+),([-\d.]+)\],r:([\d.]+)",lv); waves=[{k:int(v) for k,v in re.findall(r'(\w+):(\d+)',w)} for w in re.findall(r'\{([^{}]*)\}',lv[lv.index('waves:'):])]
+    name=lv.split("'")[0]; areas=[a[:4] for a in re.findall(r"\{id:'([^']+)',at:\[([-\d.]+),([-\d.]+)\],r:([\d.]+)([^}]*)\}",lv) if 'boss' not in a[4]]; waves=[{k:int(v) for k,v in re.findall(r'(\w+):(\d+)',w)} for w in re.findall(r'\{([^{}]*)\}',lv[lv.index('waves:'):])]
     if len(areas)!=len(waves): bad.append(f'packs: {name} has {len(areas)} areas but {len(waves)} waves')
     for w in waves:
         for k in w:

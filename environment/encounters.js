@@ -2,6 +2,7 @@
 //   areas: a pack rises when he comes within `near` metres of an area's middle, somewhere within `r` metres of it
 //   waves: what the first, second, third... pack holds, in the order he meets them, whichever way he walks. One wave for each area.
 // So it always begins with a husk or two, spiders join later, and the Mourners come last.
+//   boss: who sleeps in an area. He wakes when he is approached and nothing else is left, and takes no wave
 export const LEVELS=[
   {id:'ruins',name:'The ruins',start:[0,1.2],face:.7,won:'The ruins are quiet',
     way:{at:[-5.45,17.25],to:1,text:'Descend into the crypts',found:'The crypt in the graveyard stands open.'}, // opens when every pack is gone
@@ -21,6 +22,6 @@ export const LEVELS=[
       {id:'chapel',at:[110.2,20],r:4.2,near:5},
       {id:'flooded hall',at:[136,28],r:7,near:11},
       {id:'vault',at:[136,47],r:6,near:10},
-      {id:'choir',at:[136,6],r:6.5,near:11}],
-    waves:[{husk:2},{husk:2,spider:1},{husk:3,spider:2},{husk:3,spider:2,mourner:1},{husk:5,spider:2,mourner:2}]}];
+      {id:'choir',at:[136,1.6],r:6.5,near:7.5,boss:'king',face:0}],
+    waves:[{husk:2},{husk:2,spider:1},{husk:3,spider:2},{husk:4,spider:2,mourner:2}]}];
 export const START=LEVELS[0].start;

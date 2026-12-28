@@ -10,17 +10,18 @@ export function createHud({cam,bus,calm},list){const fp=new THREE.Vector3;
   bus.on('chill',e=>{const c=$('cold');c.style.transition='none';c.style.opacity=.9;c.offsetWidth;c.style.transition=`opacity ${e.time}s ease-in`;c.style.opacity=0});
   bus.on('damage',e=>{if(e.to!=='player')return;const h=$('hurt');h.style.transition='none';h.style.opacity=calm?.4:.6;h.offsetWidth;h.style.transition='opacity .7s';h.style.opacity=0});
   return{hide(){for(const m of marks)m.hidden=true},update(dt){
-    list.forEach((f,i)=>{const m=marks[i];f.pips=f.sting.value>.5?2.6:(f.pips||0)-dt;const on=f.pips>0&&f.alive&&f.root.visible;if(m.hidden===on)m.hidden=!on;if(on){fp.copy(f.pos);fp.y=f.top+.27;fp.project(cam);m.style.transform=`translate(${(fp.x+1)/2*innerWidth}px,${(1-fp.y)/2*innerHeight}px) translate(-50%,-100%)`;m.firstElementChild.style.width=100*Math.max(0,f.hp/f.max)+'%'}})}}}
+    list.forEach((f,i)=>{const m=marks[i];f.pips=f.sting.value>.5?2.6:(f.pips||0)-dt;const on=f.pips>0&&f.alive&&f.root.visible&&f.kind!=='king';if(m.hidden===on)m.hidden=!on;if(on){fp.copy(f.pos);fp.y=f.top+.27;fp.project(cam);m.style.transform=`translate(${(fp.x+1)/2*innerWidth}px,${(1-fp.y)/2*innerHeight}px) translate(-50%,-100%)`;m.firstElementChild.style.width=100*Math.max(0,f.hp/f.max)+'%'}})}}}
 // Health and mana, how many enemies are left, and the screens at the end.
-export function createVitals({life,skills,packs,bus,restart,travel,canvas}){
+export function createVitals({boss,life,skills,packs,bus,restart,travel,canvas}){
   let end=0,go=null;const low=$('low'),show=(title,text,button,way)=>{go=way;$('endt').textContent=title;$('endp').textContent=text;$('again').textContent=button;$('go').hidden=!way;if(way)$('go').textContent=way.text;$('end').hidden=false;$(way?'go':'again').focus()},hide=()=>{$('end').hidden=true;clearTimeout(end);canvas.focus()};
   const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'),note=t=>{const n=$('note');n.textContent=t;n.classList.add('on');clearTimeout(note.t);note.t=setTimeout(()=>n.classList.remove('on'),2600)};
   bus.on('death',e=>{if(e.to==='player')end=setTimeout(()=>show('You have fallen',`${packs.left} of ${packs.total} enemies were left.`,'Rise again'),1900)});
   bus.on('level.clear',e=>{const l=packs.level;end=setTimeout(()=>show(l.won,`All ${packs.total} enemies are gone. It took ${clock(e.time)}. ${l.way.found}`,'Fight again',l.way),1400)});
   $('again').onclick=()=>{hide();restart()};$('stay').onclick=hide;$('go').onclick=()=>{hide();travel(go.to)};
   bus.on('pack.clear',e=>note(e.pack[0].toUpperCase()+e.pack.slice(1)+' cleared'));bus.on('level.enter',e=>note(e.name));
-  return{hide,update(){const k=life.now/life.max;$('hp').style.width=100*k+'%';$('hpn').textContent=Math.ceil(life.now);$('mp').style.width=100*skills.mana.now/skills.mana.max+'%';low.style.opacity=life.dead?0:Math.max(0,.75*(1-k/.35));
-    $('left').textContent=life.practice?'':`${packs.left} enemies left`;$('stay').hidden=life.dead;const f=$('flask');f.lastElementChild.textContent=life.charges;f.classList.toggle('dry',!life.charges)}}}
+  bus.on('boss.sleeps',()=>note('He does not stir while others still walk'));bus.on('roar',e=>{if(e.by==='king'&&packs.boss&&packs.boss.state==='wake')note(boss.name)});let bar=-1;
+  return{hide,update(){const B=packs.boss,bk=B&&B.hp>0&&!life.dead?Math.ceil(400*B.hp/B.max)/4:0;if(bk!==bar){bar=bk;$('boss').hidden=!bk;$('bossb').style.width=bk+'%'}const k=life.now/life.max;$('hp').style.width=100*k+'%';$('hpn').textContent=Math.ceil(life.now);$('mp').style.width=100*skills.mana.now/skills.mana.max+'%';low.style.opacity=life.dead?0:Math.max(0,.75*(1-k/.35));
+    $('left').textContent=life.practice?'':packs.left===1?'1 enemy left':`${packs.left} enemies left`;$('stay').hidden=life.dead;const f=$('flask');f.lastElementChild.textContent=life.charges;f.classList.toggle('dry',!life.charges)}}}
 // The flask and the skill buttons with their cooldown.
 const ICON={
   crossbow:'<svg viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="#cbbfa8" stroke-width="2"><circle cx="16" cy="16" r="8"/><path d="M16 3v8M16 21v8M3 16h8M21 16h8"/></g></svg>',
@@ -40,30 +41,30 @@ export function createSkillBar({skills,life,wake,canvas,bus,style}){const alts=s
 // The wardrobe: a whole outfit at once, or piece by piece. It stays open while you play.
 export function createWardrobePanel({wardrobe,gear,canvas,only,paused}){const box=$('wardrobe'),D=wardrobe.data;let busy=0,look={}; // look: slots that show something other than what he wears
   const own=s=>gear.worn[s]?gear.outfitOf(gear.worn[s]):D.outfits[D.bare].items[s]?D.bare:null,want=s=>s in look?look[s]:own(s);
-  const dressed=s=>wardrobe.wear(s,want(s));if(innerWidth<=640)$('mix').open=false;
+  const dressed=(s,quiet)=>wardrobe.wear(s,want(s),quiet,s in look?null:gear.lookOf(gear.worn[s]));if(innerWidth<=640)$('mix').open=false;
   const save=()=>{try{localStorage.setItem('sellsword-look',JSON.stringify(look))}catch{}},plain=()=>!Object.keys(look).length;
   const full=(id,o)=>wardrobe.slots.every(s=>s in look&&(look[s]||null)===(o.items[s]?id:D.outfits[D.bare].items[s]?D.bare:null));
   const draw=()=>{$('outfits').innerHTML=`<button type="button" data-o="" aria-pressed="${plain()}">As worn</button>`+Object.entries(D.outfits).map(([id,o])=>`<button type="button" data-o="${id}" aria-pressed="${full(id,o)}">${o.name}</button>`).join('');
     $('pieces').innerHTML=wardrobe.slots.map(s=>`<label>${D.slots[s]}<select data-s="${s}"><option value="worn"${s in look?'':' selected'}>As worn: ${wardrobe.name(s,own(s)).toLowerCase()}</option>${wardrobe.choices(s).map(id=>`<option value="${id||''}"${s in look&&(look[s]||null)===id?' selected':''}>${wardrobe.name(s,id)}</option>`).join('')}</select></label>`).join('');$('fitting').textContent=busy?'Fetching…':''};
   // if a file does not load, he keeps what he had on
   const go=async(next,f)=>{const was=look;look=next;busy++;draw();try{await f();save()}catch(e){console.warn(e);look=was;busy--;draw();$('fitting').textContent='That outfit did not load. Try again.';return}busy--;draw()};
-  $('outfits').onclick=e=>{const id=e.target.dataset.o;if(id===undefined)return;const next=id?Object.fromEntries(wardrobe.slots.map(s=>[s,D.outfits[id].items[s]?id:D.outfits[D.bare].items[s]?D.bare:null])):{};go(next,()=>id?wardrobe.dress(id):Promise.all(wardrobe.slots.map(dressed))).then(()=>canvas.focus())};
+  $('outfits').onclick=e=>{const id=e.target.dataset.o;if(id===undefined)return;const next=id?Object.fromEntries(wardrobe.slots.map(s=>[s,D.outfits[id].items[s]?id:D.outfits[D.bare].items[s]?D.bare:null])):{};go(next,()=>id?wardrobe.dress(id):Promise.all(wardrobe.slots.map(s=>dressed(s)))).then(()=>canvas.focus())};
   $('pieces').onchange=e=>{const s=e.target.dataset.s,v=e.target.value,next={...look};if(v==='worn')delete next[s];else next[s]=v||null;go(next,()=>dressed(s)).then(()=>canvas.focus())};
   const open=v=>{if(v)only('wardrobe');box.hidden=!v;$('dressing').setAttribute('aria-pressed',v);if(v)draw()};$('dressing').onclick=$('dress2').onclick=()=>{open(box.hidden);canvas.focus()};$('undress').onclick=()=>{open(false);canvas.focus()};
   addEventListener('keydown',e=>{if(!paused()&&K.code(e)==='KeyC'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){open(box.hidden);canvas.focus()}});
   try{const v=JSON.parse(localStorage.getItem('sellsword-look'));if(v&&typeof v==='object')for(const s of wardrobe.slots)if(s in v&&wardrobe.choices(s).includes(v[s]))look[s]=v[s]}catch{}draw();
   return{draw,open,get shown(){return!box.hidden},
-    // his gear changed in this slot: show it, unless another look is chosen there
-    follow(s){draw();return dressed(s).catch(e=>console.warn(e))},all:()=>Promise.all(wardrobe.slots.map(s=>dressed(s).catch(e=>console.warn(e)))).then(draw)}}
+    // he put something on or took it off: that is what he shows now, even if another look was chosen for this slot before
+    follow(s){if(s in look){delete look[s];save()}draw();return dressed(s).catch(e=>console.warn(e))},all:()=>Promise.all(wardrobe.slots.map(s=>dressed(s).catch(e=>console.warn(e)))).then(draw)}}
 // The bag: what he wears, what he carries, and what each thing would change.
 export function createBag({gear,life,skills,outfits,bus,canvas,only,cam,pos,paused}){const box=$('bag'),names=outfits.slots;let sel=null,shown=false;
-  const esc=t=>String(t).replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`),tag=i=>`<span class="r-${i.rarity}">${esc(gear.nameOf(i))}</span>`;
+  const esc=t=>String(t).replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`),tag=i=>`<span class="r-${i.rarity}">${esc(gear.nameOf(i))}</span>`,chip=i=>{const l=gear.lookOf(i);return l?`<i class="dye" style="background:${l.dye}${l.glow?`;box-shadow:0 0 5px ${l.glow}`:''}"></i>`:''};
   const label=()=>{$('bagged').textContent=gear.full?'Bag full':gear.fresh?`Bag (${gear.fresh})`:'Bag';$('bagged').classList.toggle('full',gear.full)};
   // what changes if he puts this on instead of what he wears there
   function compare(i){const a=gear.given(i),b=gear.worn[gear.slotOf(i)],c=b?gear.given(b):{},L=[];for(const k of Object.keys(gear.loot.stats)){const d=(a[k]||0)-(c[k]||0);if(d)L.push(`<li class="${d>0?'up':'dn'}">${gear.loot.stats[k].short} ${d>0?'+':'−'}${Math.abs(d)}${gear.loot.stats[k].unit}</li>`)}
     if(b&&gear.powerOf(b))L.push(`<li class="dn">Loses: ${esc(gear.loot.powers[gear.powerOf(b)])}</li>`);return L.length?`<ul class="cmp">${L.join('')}</ul>`:'<p class="quiet">Changes nothing.</p>'}
   function draw(){label();if(!shown)return;if(sel&&!gear.bag.includes(sel)&&!Object.values(gear.worn).includes(sel))sel=null;const on=sel&&Object.values(gear.worn).includes(sel),at=$('carried').scrollTop;
-    const row=(i,extra='')=>`<button type="button" class="item" data-i="${i.id}" aria-pressed="${i===sel}">${tag(i)}${i.fresh?'<em>New</em>':''}<small>${extra||names[gear.slotOf(i)]}</small></button>`;
+    const row=(i,extra='')=>`<button type="button" class="item" data-i="${i.id}" aria-pressed="${i===sel}">${chip(i)}${tag(i)}${i.fresh?'<em>New</em>':''}<small>${extra||names[gear.slotOf(i)]}</small></button>`;
     $('worn').innerHTML=gear.slots.map(s=>gear.worn[s]?row(gear.worn[s]):`<div class="item none"><span>Nothing</span><small>${names[s]}</small></div>`).join('');
     $('carried').innerHTML=gear.bag.length?[...gear.bag].reverse().map(i=>row(i)).join(''):'<p class="quiet">Empty. Enemies drop things, and the last of a pack always leaves something good.</p>';$('room').textContent=gear.full?`Full: ${gear.bag.length} of ${gear.size}`:`${gear.bag.length} of ${gear.size}`;$('room').classList.toggle('full',gear.full);
     const t=Object.entries(gear.sums).filter(([,v])=>v).map(([k,v])=>`${gear.loot.stats[k].short} ${v>0?'+':'−'}${Math.abs(v)}${gear.loot.stats[k].unit}`);$('sums').innerHTML=(t.length?esc(t.join(', ')):'No bonuses yet')+gear.powers.map(p=>`<br><span class="r-unique">${esc(gear.loot.powers[p])}</span>`).join('');

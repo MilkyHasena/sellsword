@@ -80,6 +80,13 @@ export function synth(seed=7){
   B.sfx_orb_hit=many(3,()=>{const o=len(.7);mix(o,filt(noise(.2,hit(.001,.03)),'bp',2100,.8),1.2);mix(o,glass(.6,18,1700,4800,t=>Math.exp(-t/.14)),.8);mix(o,tone(.2,150,70,.05,.02),.5);return norm(o,.7)});
   B.sfx_slip=many(2,()=>{const o=len(.7);mix(o,filt(noise(.65,t=>bell(.6,.8)(Math.min(t,.6))),'bp',700,.8),1.3);mix(o,filt(noise(.5,t=>bell(.45,.6)(Math.min(t,.45))),'bp',2800,1.5),.4,.08);return norm(o,.55)});
   B.keen=many(3,()=>{const s=1.7,n=Math.round(s*SR),o=new Float32Array(n),f0=U(500,570);let p=0,q=0;for(let i=0;i<n;i++){const t=i/SR,u=t/s,f=f0*(1+.16*Math.sin(Math.PI*u)-.22*u*u)*(1+.012*Math.sin(TAU*5.2*t)*Math.min(1,t*2));p+=TAU*f/SR;q+=TAU*f*1.503/SR;o[i]=(Math.sin(p)*.7+Math.sin(q)*.22+Math.sin(p*2)*.10)*Math.pow(Math.sin(Math.PI*Math.min(1,u)),1.4)}mix(o,filt(noise(s,t=>.25*bell(s,.9)(t)),'bp',1500,2),.8);return norm(o,.5)});
+  // the Tallow King: a roar, a growl, rattling bones, and his weight on feet and fists
+  B.king_roar=many(2,()=>{const s=2.1,a=U(38,43),o=voice(s,u=>a+26*Math.sin(Math.PI*Math.min(1,u*1.05)),t=>Math.min(1,t/.12)*Math.pow(Math.max(0,1-t/s),.55),1.3,[[330,2,1],[760,2.4,.8],[1700,3,.35]]);mix(o,filt(noise(s,t=>.5*bell(s,.8)(t)),'bp',420,.7),.9);mix(o,tone(1.6,52,34,.7,.1),.5);return norm(o,.92)});
+  B.king_growl=many(3,()=>{const s=U(.7,.85),a=U(44,50);return norm(voice(s,u=>a+14*Math.sin(Math.PI*u),t=>Math.min(1,t/.08)*Math.pow(Math.max(0,1-t/s),.8),1.1,[[380,2.2,1],[900,2.6,.7],[1900,3,.25]]),.7)});
+  B.bones=many(4,()=>{const o=len(.8);for(let i=0;i<13;i++){const at=.5*Math.pow(R(),1.4);mix(o,ring(.12,U(520,1500),U(.012,.03),[[1,.7],[2.3,.4],[3.9,.2]]),U(.3,.9),at);mix(o,filt(noise(.03,hit(.0004,.005)),'bp',U(1200,2600),1),U(.3,.8),at)}return norm(o,.7)});
+  B.king_step=many(4,()=>{const o=len(.5);mix(o,tone(.4,U(72,84),38,.09,.02),1.1);mix(o,filt(noise(.18,hit(.002,.03)),'lp',420),1.4);mix(o,filt(noise(.06,hit(.0005,.01)),'bp',900,.8),.5);return norm(o,.85)});
+  B.king_fist=many(4,()=>{const o=len(.6);mix(o,tone(.5,U(60,70),32,.12,.02),1.2);mix(o,filt(noise(.25,hit(.002,.045)),'lp',360),1.6);mix(o,filt(noise(.08,hit(.0004,.012)),'bp',U(700,1000),.7),.8);mix(o,grains(.4,20,500,2200,.001,.004,t=>.4*Math.exp(-t/.1)),.6,.02);return norm(o,.9)});
+  B.king_slam=many(2,()=>{const o=len(1.8);mix(o,tone(1.3,78,24,.34,.05),1.4);mix(o,filt(noise(1,hit(.002,.16)),'lp',300),2.2);mix(o,filt(noise(.3,hit(.001,.05)),'bp',800,.6),1.1);mix(o,grains(1.5,120,300,2600,.001,.006,t=>.9*Math.exp(-t/.35)),1.1,.03);return norm(o,.97)});
   B.sfx_pack=many(1,()=>{const o=len(2);mix(o,bell_(146.8,1.9,.7),.8);mix(o,bell_(220,1.7,.55),.45,.09);return norm(o,.5)});
   B.sfx_victory=many(1,()=>{const o=len(4.5);[[146.8,0],[220,.28],[293.7,.56],[370,.84]].forEach(([f,t],i)=>mix(o,bell_(f,3.4,1.15),.8-.1*i,t));return norm(o,.65)});
   return B}
@@ -114,14 +121,16 @@ export class Sound{
   shoot(){this.play('shot',.42,{wet:.5});this.play('cloth',.10,{at:.03})}
   wound(){this.play('strike',.55,{wet:.4});this.play('cloth',.3,{rate:.85});this.play('buckle',.08,{at:.03});this.play('scuff',.24,{at:.06})}
   // speed 0..~2 m/s; standing turns pass 0
-  step(p,side,speed){const n=this.offline?this.t:this.ctx?.currentTime||0,late=n-(this.stepT??-1)<.03?.055:0;this.stepT=n;const k=this.ground(p.x,p.z),g=.30+.13*Math.min(2,speed),pan=side==='l'?-.07:.07;
-    this.play(k==='leaf'?'stone':k,(k==='wet'?.85:1)*(late?.7:1)*g,{pan,at:late,rate:speed<.2?1.06:1});if(k==='leaf')this.play('leaf',.34,{pan,at:late,wet:.2});if(k==='wet')this.play('stone',g*.35,{pan,at:late,cut:900});
+  step(p,side,speed){const n=this.offline?this.t:this.ctx?.currentTime||0,late=n-(this.stepT??-1)<.03?.055:0;this.stepT=n;const k=this.under_(p),g=.30+.13*Math.min(2,speed),pan=side==='l'?-.07:.07;
+    this.play(k==='leaf'?'stone':k,(late?.7:1)*g,{pan,at:late,rate:speed<.2?1.06:1});if(k==='leaf')this.play('leaf',.34,{pan,at:late,wet:.2});
     if(late)return;if(speed<.2)this.play('scuff',.10,{pan});this.play('cloth',.05+.055*Math.min(2,speed),{at:.05,wet:.15,rate:.95});if(Math.random()<.45)this.play('buckle',.022+.018*Math.min(2,speed),{at:.03,wet:.3})}
   sway(g){this.play('cloth',.16*g,{rate:.85,wet:.2})}
   roll(p){this.play('whoosh',.30,{wet:.25});this.play('cloth',.30,{rate:.8,wet:.2});this.play('scuff',.34);this.under(p,.5)}
   hit(p){this.play('body',.62,{wet:.5});this.play('plate',.17,{wet:.55,at:.02});this.play('scuff',.26,{at:.03,rate:.8});this.play('buckle',.07,{at:.06});this.under(p,.8)}
   land(p){this.play('cloth',.26,{rate:.9,at:.02});this.play('buckle',.06,{at:.04})}
-  under(p,g){const k=this.ground(p.x,p.z);if(k!=='stone')this.play(k,.5*g,{rate:.85})}
+  // wet stone sounds like dry stone: splashing steps grated on the ear
+  under_(p){const k=this.ground(p.x,p.z);return k==='wet'?'stone':k}
+  under(p,g){const k=this.under_(p);if(k!=='stone')this.play(k,.5*g,{rate:.85})}
   // braziers get louder as you near them and sit left or right of him as on screen
   frame(p,rx,rz,well){this.ear={x:p.x,z:p.z,rx,rz};const c=this.ctx;if(!c)return;const t=this.offline?this.t:c.currentTime,s=(a,v)=>a.setTargetAtTime(v,t,.09);
     for(const f of this.fires){const x=f.w[0]-p.x,z=f.w[1]-p.z,d=Math.hypot(x,z);s(f.v.gain,1.25/(1+Math.pow(d/1.5,2)));s(f.p.pan,Math.max(-.8,Math.min(.8,(x*rx+z*rz)/(d+1.2)))) }

@@ -1,6 +1,7 @@
 {
   "bag": 24,
   "drop": { "husk": 0.18, "spider": 0.22, "mourner": 0.35 },
+  "boss": { "king": ["unique", "rare", "rare"] },
   "rarity": {
     "plain":  { "weight": 45, "gift": 0,  "affixes": 0 },
     "magic":  { "weight": 36, "gift": 50, "affixes": 1 },
@@ -55,16 +56,21 @@
     { "stat": "flask",    "min": 15, "max": 30, "name": "Healing",  "slots": ["chest", "legs", "back"] },
     { "stat": "lifekill", "min": 1,  "max": 3,  "name": "Hungry",   "slots": ["head", "hands", "feet"] }
   ],
+  "dyes": {
+    "plain":  ["#5b4630", "#4a4d45", "#66553c", "#3f3a3a", "#57483f"],
+    "magic":  ["#26455c", "#2c4d3b", "#5e2a24", "#473450", "#66502a"],
+    "rare":   ["#6a1a22", "#1b3d5c", "#1d4636", "#3f2650", "#73501c", "#17171c"]
+  },
   "words": [
     ["Raven", "Ash", "Grave", "Iron", "Storm", "Thorn", "Wolf", "Dusk", "Bone", "Oath"],
     ["Ward", "Hide", "Mark", "Shroud", "Vow", "Shell", "Song", "Weave", "Keep", "Bane"]
   ],
   "uniques": {
-    "kindled_crown":  { "name": "The Kindled Crown", "base": "helm",      "stats": { "armour": 5, "fire": 10 },     "power": "free" },
-    "long_watch":     { "name": "The Long Watch",    "base": "breastplate", "stats": { "armour": 10, "health": 20, "speed": -6 }, "power": "stand" },
-    "threefold":      { "name": "Threefold Hands",   "base": "bracers",   "stats": { "haste": 6 },                  "power": "fan" },
-    "ambusher":       { "name": "Ambusher's Stride", "base": "trousers",  "stats": { "speed": 5 },                  "power": "ambush" },
-    "cinderstep":     { "name": "Cinderstep",        "base": "greaves",   "stats": { "armour": 4, "fire": 12 },     "power": "cinder" },
-    "red_harvest":    { "name": "The Red Harvest",   "base": "scarf",     "stats": { "lifekill": 5, "manakill": 8, "health": -15 } }
+    "kindled_crown":  { "name": "The Kindled Crown", "look": { "dye": "#5a1408", "metal": "#e0a040", "glow": "#ff7a22" }, "base": "helm",      "stats": { "armour": 5, "fire": 10 },     "power": "free" },
+    "long_watch":     { "name": "The Long Watch",    "look": { "dye": "#1b2430", "metal": "#aab8c8", "glow": "#5fb4ff" }, "base": "breastplate", "stats": { "armour": 10, "health": 20, "speed": -6 }, "power": "stand" },
+    "threefold":      { "name": "Threefold Hands",   "look": { "dye": "#3a1212", "metal": "#c9973a", "glow": "#ff9a3c" }, "base": "bracers",   "stats": { "haste": 6 },                  "power": "fan" },
+    "ambusher":       { "name": "Ambusher's Stride", "look": { "dye": "#15231a", "metal": "#3c4a40", "glow": "#58e08a" }, "base": "trousers",  "stats": { "speed": 5 },                  "power": "ambush" },
+    "cinderstep":     { "name": "Cinderstep",        "look": { "dye": "#1a1210", "metal": "#5a3a2c", "glow": "#ff5a18" }, "base": "greaves",   "stats": { "armour": 4, "fire": 12 },     "power": "cinder" },
+    "red_harvest":    { "name": "The Red Harvest",   "look": { "dye": "#8e0f18", "metal": "#8a2a22", "glow": "#ff2d3a" }, "base": "scarf",     "stats": { "lifekill": 5, "manakill": 8, "health": -15 } }
   }
 }

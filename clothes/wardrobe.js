@@ -10,12 +10,14 @@ export function createWardrobe({W,rig,body,data,need}){
   const itemsOf=id=>data.outfits[id]?.items||{};
   function show(){for(const slot of slots)for(const id in ready)for(const q of ready[id].done?.[slot]||[])q.visible=on[slot]===id&&shown;
     const hide=new Set(slots.flatMap(s=>data.outfits[on[s]]?.hides?.[s]||[]));for(const n in body)body[n].visible=shown&&!hide.has(n);rig.hang(data.outfits[on.back]?.hangs?.back)}
+  // the colours of what is in a slot now. Each piece keeps its own dyed copy of the material
+  const looks={};function colour(slot){const l=looks[slot];for(const q of ready[on[slot]]?.done?.[slot]||[]){const u=q.userData;u.plain??=q.material;if(l){u.dyed??=need.dyed(u.plain);u.dyed.look(l);u.dyed.wireframe=u.plain.wireframe}q.material=l?u.dyed:u.plain}}
   let shown=true,turn=0;
-  const w={slots,data,on,get ready(){return Object.keys(ready)},
+  const w={slots,data,on,looks,get ready(){return Object.keys(ready)},
     // what can go in a slot: outfit ids that have a piece for it, and null for nothing
     choices:slot=>[...Object.keys(data.outfits).filter(id=>itemsOf(id)[slot]),...(itemsOf(data.bare)[slot]?[]:[null])],
     // put on one piece. Resolves when it can be seen; the old one stays on until then
-    async wear(slot,id,quiet){if(!id&&itemsOf(data.bare)[slot])id=data.bare;if(id&&!itemsOf(id)[slot])throw Error(`${id} has nothing for ${slot}`);const mine=worn[slot]=++turn;if(id){const p=await fetchOutfit(id);ready[id].done=p}if(worn[slot]!==mine)return false;on[slot]=id||null;show();if(!quiet)bus.emit('wear',{by:'player',slot,item:id,pos:rig.root.position});return true},
+    async wear(slot,id,quiet,look=null){if(!id&&itemsOf(data.bare)[slot])id=data.bare;if(id&&!itemsOf(id)[slot])throw Error(`${id} has nothing for ${slot}`);const mine=worn[slot]=++turn;if(id){const p=await fetchOutfit(id);ready[id].done=p}if(worn[slot]!==mine)return false;on[slot]=id||null;looks[slot]=look;colour(slot);show();if(!quiet)bus.emit('wear',{by:'player',slot,item:id,pos:rig.root.position});return true},
     // a whole outfit; slots it has nothing for are emptied
     async dress(id,quiet){const p=await fetchOutfit(id);ready[id].done=p;await Promise.all(slots.map(s=>w.wear(s,itemsOf(id)[s]?id:null,true)));if(!quiet)bus.emit('wear',{by:'player',item:id,pos:rig.root.position})},
     preload:()=>Promise.all(Object.keys(data.outfits).map(fetchOutfit)),

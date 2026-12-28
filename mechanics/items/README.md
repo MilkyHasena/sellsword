@@ -10,6 +10,8 @@ Everything about items is in `loot.json`. Change it and reload.
 | `bases` | The kinds of item: which piece of which outfit it looks like, and what it always gives |
 | `affixes` | Extra bonuses: how much, and in which slots |
 | `uniques`, `powers` | Named items, one of each, most with a power that changes a rule |
+| `dyes`, and `look` of a unique | The colours an item gives its piece of clothing. Without a `look`, an item takes a colour from the list of its rarity, always the same one |
+| `boss` | What a boss leaves behind |
 | `bag` | How many items he can carry |
 
 **A new item kind:** add it to `bases`. **A new unique item:** add it to `uniques`.

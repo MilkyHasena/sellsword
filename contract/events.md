@@ -29,6 +29,9 @@ One part of the game announces what happened. Others react. The code is `contrac
 | `slip` `slip.end` | enemies | `by pos` | A Mourner vanishes, and is back somewhere else |
 | `chill` | player | `by pos time` | Cold slows him for `time` seconds |
 | `loot.leave` `bag.full` | mechanics | `by pos`, `item` | He threw it away, or there was no room to pick it up |
+| `boss.sleeps` | enemies | `by pos` | He came close to a boss who will not wake yet |
+| `roar` | enemies | `by pos` | A boss wakes, or calls others |
+| `slam.mark` `slam.hit` `slam.wave` | enemies | `by pos`, `radius time`, `radius`, `speed reach from` | Where a blow will land, that it landed, and the ring of fire running out from it |
 | `level.enter` | game | `name level` | He arrives in a level |
 | `way.open` | game | `pos again` | The way to the other level is open |
 | `menu.draw` | game | | The settings were drawn again |

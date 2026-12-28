@@ -16,4 +16,6 @@ The level: ruins, props, light, sky, and where you can walk.
 
 **Rebuild:** `python make.py level`, `courtyard` or `crypts`. **Test:** `python make.py test level walkall reach menu`, and `node tools/tests/run.cjs crypts` to play it.
 
+**A boss** is an area with `boss: 'king'`: he sleeps there and takes no wave.
+
 **Easier or harder:** change the `waves` in `encounters.js`. `node tools/tests/run.cjs beginner` plays like someone slow and clumsy; add `1` for the crypts.

@@ -12,6 +12,8 @@ export function createGear({bus,player,life,stats,loot,outfits,random=Math.rando
   const nameOf=i=>i.unique?loot.uniques[i.unique].name:i.rarity==='rare'?`${loot.words[0][i.name[0]]} ${loot.words[1][i.name[1]]}`:i.rarity==='magic'?`${loot.affixes.find(a=>a.stat===i.mods[0][0]).name} ${baseName(i).toLowerCase()}`:baseName(i);
   const line=(k,v)=>{const t=loot.stats[k].text;return v>=0?t.replace('#',v):t.replace('+#','−'+-v).replace('faster','slower').replace('#',-v)};
   const linesOf=i=>[...Object.entries(given(i)).map(([k,v])=>line(k,v)),...(powerOf(i)?[loot.powers[powerOf(i)]]:[])];
+  // its colours: a unique item has its own, any other takes one from the list of its rarity. Always the same for the same item
+  function lookOf(i){if(!i||i.start)return null;if(i.unique)return loot.uniques[i.unique].look;let h=7;for(const c of i.base+JSON.stringify(i.mods)+(i.name||''))h=(h*31+c.charCodeAt(0))%9973;const l=loot.dyes[i.rarity];return{dye:l[h%l.length],metal:i.rarity==='rare'?['#b08a3c','#8a94a0','#7a4a34'][h%3]:null}}
   const pick=a=>a[Math.floor(random()*a.length)];
   function roll(kind){ // kind: 'weight' for an ordinary drop, 'gift' for the last of a pack, or a rarity
     let r=kind;if(loot.rarity[kind]===undefined){let n=random()*Object.values(loot.rarity).reduce((s,q)=>s+q[kind],0);for(const k in loot.rarity)if((n-=loot.rarity[k][kind])<=0){r=k;break}if(!loot.rarity[r])r='magic'}
@@ -26,7 +28,7 @@ export function createGear({bus,player,life,stats,loot,outfits,random=Math.rando
   const pack=i=>i&&{b:i.base,r:i.rarity,m:i.mods,n:i.name,u:i.unique,s:i.start};
   const open=o=>{if(!o||!B[o.b]||!loot.rarity[o.r]||(o.u?loot.uniques[o.u]?.base!==o.b:o.r==='unique'))return null;const m=(Array.isArray(o.m)?o.m:[]).filter(x=>loot.affixes.some(a=>a.stat===x[0]&&x[1]>=a.min&&x[1]<=a.max));if((o.r==='magic'&&!m.length)||(o.r==='rare'&&!(loot.words[0][o.n?.[0]]&&loot.words[1][o.n?.[1]])))return null;return make(o.b,o.r,{mods:m,name:o.n,unique:o.u,start:!!o.s})};
   function save(){try{localStorage.setItem('sellsword-bag',JSON.stringify({bag:bag.map(pack),worn:Object.fromEntries(slots.map(s=>[s,pack(worn[s])]))}))}catch{}}
-  const gear={slots,bag,worn,drops,loot,sums:{},powers:[],nameOf,linesOf,slotOf,outfitOf,baseName,given,powerOf,line,size:loot.bag,
+  const gear={slots,bag,worn,drops,loot,sums:{},powers:[],nameOf,linesOf,slotOf,outfitOf,lookOf,baseName,given,powerOf,line,size:loot.bag,
     get fresh(){return fresh},seen(){fresh=0},look(){for(const i of bag)i.fresh=false},onChange(f){onChange=f},roll,drop,make,
     // put on something from the bag; what he wore goes back into the bag
     wear(i){const n=bag.indexOf(i);if(n<0)return false;const s=slotOf(i),old=worn[s];if(old)bag[n]=old;else bag.splice(n,1);worn[s]=i;changed(s);return true},
@@ -43,6 +45,6 @@ export function createGear({bus,player,life,stats,loot,outfits,random=Math.rando
       if(o?.worn&&Array.isArray(o.bag)){for(const s of slots){const i=open(o.worn[s]);if(i&&slotOf(i)===s)worn[s]=i}for(const x of o.bag.slice(0,loot.bag)){const i=open(x);if(i)bag.push(i)}}else for(const b of loot.start)worn[B[b].slot]=make(b,'plain',{start:true});sum()}};
   // the last of a pack always leaves something good, and the last of all something unique
   let last=null;
-  bus.on('death',e=>{if(e.to==='player'||life.practice)return;last=e.pos.clone();if(random()<(loot.drop[e.to]||0))drop('weight',e.pos)});
+  bus.on('death',e=>{if(e.to==='player'||life.practice)return;last=e.pos.clone();for(const k of loot.boss[e.to]||[])drop(k,e.pos);if(random()<(loot.drop[e.to]||0))drop('weight',e.pos)});
   bus.on('pack.clear',e=>{last=e.pos.clone();if(!life.practice)drop('gift',e.pos)});bus.on('level.clear',()=>{if(last&&!life.practice)drop('unique',last)});
   gear.load();return gear}

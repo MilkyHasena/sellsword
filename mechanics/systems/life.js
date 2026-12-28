@@ -8,5 +8,6 @@ export function createLife({bus,player,stats}){
     update(dt){if(heal>0&&!player.fallen){const n=Math.min(heal,LIFE.flask.heals*stats.flask/LIFE.flask.time*dt);heal-=n;life.now=Math.min(life.max,life.now+n)}},
     reset(){life.now=life.max;life.charges=life.most;life.kills=0;heal=0}};let heal=0;
   bus.on('damage',e=>{if(e.to!=='player'||life.practice||player.fallen)return;life.now=Math.max(0,life.now-e.amount);if(life.now>0)return;heal=0;player.fall();bus.emit('death',{to:'player',by:e.by,pos:player.pos})});
+  bus.on('spawn',e=>{if(e.by==='king'&&life.charges<life.most){life.charges=life.most;bus.emit('flask.fill',{to:'player',pos:player.pos})}}); // a full flask for the fight that matters
   bus.on('death',e=>{if(e.to==='player')return;if(stats.lifekill&&!player.fallen)life.now=Math.min(life.max,life.now+stats.lifekill);if(++life.kills%LIFE.flask.everyKills===0&&life.charges<life.most){life.charges++;bus.emit('flask.fill',{to:'player',pos:player.pos})}});
   return life}

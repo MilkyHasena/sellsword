@@ -9,7 +9,7 @@ if(require.main===module)(async()=>{const a=process.argv[2];
 if(!a||a==='win')await Promise.all([1,2,3].map(s=>play('sensible '+s,{skill:1,seed:s},420)));
 if(!a||a==='human')await Promise.all([1,2,3,4].map(s=>play('like a person '+s,{skill:1,react:.36,shaky:.75,pause:.42,seed:s+10},420)));
 if(!a||a==='fire')await Promise.all([1,2,3,4].map(s=>play('like a person, fire hands '+s,{style:'fire_hands',skill:1,react:.36,shaky:.75,pause:.42,seed:s+10},420)));
-if(!a||a==='crypts')await Promise.all([1,2,3,4].map(s=>play('crypts '+s,{level:1,style:s%2?'crossbow':'fire_hands',skill:1,react:.36,shaky:.75,pause:.42,seed:s+10},420)));
+if(!a||a==='crypts')await Promise.all([1,2,3,4].map(s=>play('crypts '+s,{level:1,style:s%2?'crossbow':'fire_hands',skill:1,react:.36,shaky:.75,pause:.42,seed:s+10*(+process.argv[3]||1)},300)));
 if(!a||a==='beginner')await Promise.all([1,2,3,4].map(s=>play('beginner '+s,{skill:1,react:.62,shaky:1.25,pause:.62,flask:25,seed:s+10,level:+process.argv[3]||0},420)));
 if(a==='seeds')await Promise.all([1,2,3,4].map(s=>play('fire hands '+s,{style:'fire_hands',skill:1,react:.36,shaky:.75,pause:.42,seed:s+10*(+process.argv[3]||1)},260)));
 if(!a||a==='loot')await Promise.all([1,2,3,4].map(s=>play('picks things up '+s,{loot:true,style:s%2?'crossbow':'fire_hands',skill:1,react:.36,shaky:.75,pause:.42,seed:s+10},420)));
