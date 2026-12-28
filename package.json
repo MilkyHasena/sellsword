@@ -1,0 +1,1 @@
+{"name":"mercenary-source","private":true,"dependencies":{"@gltf-transform/cli":"4.5.1"},"devDependencies":{"playwright":"*"}}

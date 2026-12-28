@@ -1,0 +1,3 @@
+require('./shot.cjs')(async p=>{const r=await p.evaluate(()=>{const g=game,V=g.pos.constructor,o={};
+const meas=(n)=>{let pr=null,pv=null,ms=0,ma=0,c=0,flip=0;for(let i=0;i<n;i++){g.step(1/60);const P=g.rig.coat.map(k=>k.j[3].b.getWorldPosition(new V).sub(g.pos));if(pr){const v=P.map((q,i)=>q.clone().sub(pr[i]));v.forEach((q,i)=>{ms=Math.max(ms,q.length()*60);if(pv){c++;if(q.length()*60>.25&&q.dot(pv[i])<-.3*q.length()*pv[i].length())flip++}});pv=v}pr=P}return{maxTip:+ms.toFixed(2),reversalPct:+(100*flip/c).toFixed(2)}};
+g.mouse.set(.1,-.8);for(let i=0;i<150;i++)g.step(1/60);o.idle=meas(120);g.keys.add('KeyD');o.strafe=meas(110);g.keys.clear();g.keys.add('KeyA');o.back=meas(110);g.keys.clear();g.roll();o.roll=meas(60);return o});console.log(JSON.stringify(r))});

@@ -1,0 +1,12 @@
+// audio.cjs : play a scripted scene into an offline recording; writes out/a.wav (stereo) and the list of triggers
+require('./shot.cjs')(async p=>{p.on('pageerror',e=>console.log('ERR',e.message));
+const r=await p.evaluate(async()=>{const g=game,s=g.snd;g.manual=true;const T=34,c=new OfflineAudioContext(2,44100*T,44100);s.offline=true;s.t=0;s.ctx=null;s.start(c);const log=[];const P=s.play.bind(s);s.play=(k,v,o={})=>{log.push([+(s.t+(o.at||0)).toFixed(2),k,+v.toFixed(2)]);P(k,v,o)};
+ const gnd={};for(let x=-10;x<=10;x+=.25)for(let z=-10;z<=10;z+=.25){const k=s.ground(x,z);gnd[k]=(gnd[k]||0)+1}
+ let wetAt=null;for(let x=-8;x<8&&!wetAt;x+=.5)for(let z=-8;z<8;z+=.5)if([0,.5,1,1.5].every(d=>s.ground(x+d*.7,z+d*.7)==='wet')){wetAt=[x,z];break}
+ const at=(x,z)=>{g.pos.set(x,0,z);g.vel.set(0,0,0);g.keys.clear()};
+ const plan=[[0,()=>at(0,1)],[2,()=>g.keys.add('KeyD')],[5,()=>g.keys.clear()],[7,()=>g.roll()],[9,()=>{g.keys.add('KeyA')}],[9.6,()=>g.roll()],[11,()=>g.keys.clear()],[12,()=>at(3.4,3.8)],[15,()=>at(5.3,1.2)],[20,()=>at(...(wetAt||[0,0]))],[20.6,()=>g.keys.add('KeyS')],[22,()=>g.keys.clear()],[23,()=>at(-9,3)],[23.5,()=>g.keys.add('KeyS')],[25.5,()=>g.keys.clear()],[27,()=>{g.setView(true);g.clip('Walk_F')}],[30,()=>g.clip('Dodge_Roll')],[32,()=>{g.setView(false)}]];
+ for(let i=0;i<T*60;i++){s.t=i/60;while(plan.length&&plan[0][0]<=s.t)plan.shift()[1]();g.step(1/60)}
+ const b=await c.startRendering(),L=b.getChannelData(0),R=b.getChannelData(1);const o=new Int16Array(L.length*2);let clip=0;for(let i=0;i<L.length;i++){for(const[j,v]of[[0,L[i]],[1,R[i]]]){if(Math.abs(v)>=1)clip++;o[i*2+j]=Math.max(-1,Math.min(1,v))*32767}}
+ let str='';const u=new Uint8Array(o.buffer);for(let i=0;i<u.length;i+=32768)str+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return{log,gnd,wetAt,clip,w:btoa(str)}});
+const d=Buffer.from(r.w,'base64'),h=Buffer.alloc(44);h.write('RIFF',0);h.writeUInt32LE(36+d.length,4);h.write('WAVEfmt ',8);h.writeUInt32LE(16,16);h.writeUInt16LE(1,20);h.writeUInt16LE(2,22);h.writeUInt32LE(44100,24);h.writeUInt32LE(176400,28);h.writeUInt16LE(4,32);h.writeUInt16LE(16,34);h.write('data',36);h.writeUInt32LE(d.length,40);
+const fs=require('fs');fs.writeFileSync(__dirname+'/../out/a.wav',Buffer.concat([h,d]));fs.writeFileSync(__dirname+'/../out/a.json',JSON.stringify(r.log));console.log(r.gnd,r.wetAt,'clipped',r.clip,'triggers',r.log.length)},{width:320,height:240});
