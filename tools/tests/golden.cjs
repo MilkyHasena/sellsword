@@ -3,7 +3,8 @@
 //   node tools/tests/golden.cjs        compares with the recording
 // Use it when moving code around: any difference in movement, bones, enemies, sounds, dust or light shows up with its first frame.
 const run=require('./shot.cjs'),fs=require('fs'),path=require('path'),F=process.env.GOLDEN||path.join(__dirname,'golden.json');
-const init=()=>{let q=12345;Math.random=()=>(q=q*16807%2147483647)/2147483647;window.seed=s=>{q=s}};
+const init=()=>{window.requestAnimationFrame=()=>0; // the clock never runs by itself, so every run starts the same
+  let q=12345;Math.random=()=>(q=q*16807%2147483647)/2147483647;window.seed=s=>{q=s}};
 const RUNS={ // time in frames: [frame, what]
   yard:{at:[0,1.2],n:1500,wake:1,do:[[20,'+KeyW'],[70,'+KeyD'],[120,'-KeyW'],[150,'roll'],[200,'-KeyD'],[260,'fire'],[420,'-fire'],[430,'+KeyA'],[470,'+ShiftLeft'],[540,'-ShiftLeft'],[560,'fire'],[700,'-fire'],[705,'-KeyA'],[900,'+KeyS'],[930,'roll'],[960,'-KeyS'],[1000,'fire'],[1400,'-fire']]},
   loop:{at:[12.5,1],n:1300,wake:1,do:[[5,'+KeyD'],[5,'+KeyS'],[60,'+ShiftLeft'],[300,'roll'],[430,'-ShiftLeft'],[520,'-KeyS'],[560,'+KeyS'],[640,'fire'],[760,'-fire'],[800,'-KeyD'],[1000,'-KeyS'],[1050,'+KeyW'],[1200,'-KeyW']]},
