@@ -18,13 +18,13 @@ namespace Sellsword.EditorTools
         const string Top = "Assets/Sellsword/", Made = Top + "Made/", Scene = Top + "Scenes/Arena.unity";
         static readonly string[] Loops = { "Idle", "Walk", "Jog", "Sprint", "Run" };
 
+        // Uses the editor's update, not delayCall: when any delayCall fails, Unity drops all the others, and its own search indexing can fail on a first open.
         [InitializeOnLoadMethod]
-        static void First() { EditorApplication.delayCall += Try; }
+        static void First() { if (!Application.isBatchMode && !File.Exists(Scene)) EditorApplication.update += Try; }
         static void Try()
         {
-            if (Application.isBatchMode || File.Exists(Scene)) return;
-            if (EditorApplication.isCompiling || EditorApplication.isUpdating) { EditorApplication.delayCall += Try; return; }
-            if (!EditorApplication.isPlayingOrWillChangePlaymode) Build();
+            if (EditorApplication.isCompiling || EditorApplication.isUpdating || EditorApplication.isPlayingOrWillChangePlaymode) return;
+            EditorApplication.update -= Try; if (!File.Exists(Scene)) Build();
         }
         [MenuItem("Sellsword/Open the arena")] static void Open() { if (EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) { if (File.Exists(Scene)) EditorSceneManager.OpenScene(Scene); else Build(); } }
         [MenuItem("Sellsword/Rebuild the arena from scratch")] static void Again() { if (EditorUtility.DisplayDialog("Rebuild the arena", "This replaces the arena scene and everything in the Made folder. Changes you made there by hand are lost.", "Rebuild", "Cancel")) Build(); }
