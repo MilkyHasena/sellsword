@@ -1,0 +1,55 @@
+.screen { flex-grow: 1; color: rgb(214, 206, 190); font-size: 15px; }
+.layer { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.wave { position: absolute; top: 18px; left: 0; right: 0; -unity-text-align: upper-center; font-size: 16px; }
+.note { position: absolute; top: 120px; left: 0; right: 0; -unity-text-align: upper-center; font-size: 24px; -unity-font-style: bold; opacity: 0; }
+.corner { position: absolute; right: 16px; bottom: 16px; flex-direction: row; }
+
+.low { position: absolute; left: 0; right: 0; bottom: 16px; align-items: center; }
+.bars { width: 420px; margin-bottom: 8px; }
+.bar { height: 22px; margin-bottom: 4px; background-color: rgba(10, 9, 8, 0.85); border-width: 1px; border-color: rgb(70, 60, 48); }
+.thin { height: 13px; }
+.fill { position: absolute; left: 0; top: 0; bottom: 0; }
+.life { background-color: rgb(150, 28, 26); }
+.mana { background-color: rgb(38, 78, 150); }
+.bar-text { position: absolute; left: 0; right: 0; top: 0; bottom: 0; -unity-text-align: middle-center; font-size: 13px; padding: 0; }
+.small { font-size: 10px; }
+.row { flex-direction: row; }
+.skill { width: 92px; height: 46px; margin: 0 3px; padding: 3px; overflow: hidden; background-color: rgba(18, 16, 14, 0.88); border-width: 1px; border-color: rgb(84, 72, 56); }
+.cooldown { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background-color: rgba(120, 100, 70, 0.45); }
+.skill-key { font-size: 11px; color: rgb(200, 164, 96); padding: 0; }
+.skill-name { font-size: 13px; padding: 0; }
+
+.number { position: absolute; font-size: 17px; -unity-font-style: bold; -unity-text-outline-width: 1px; -unity-text-outline-color: rgb(0, 0, 0); translate: -50% -50%; }
+.crit { font-size: 25px; color: rgb(255, 214, 110); }
+.hurt { font-size: 22px; color: rgb(255, 92, 78); }
+.drop { position: absolute; translate: -50% -50%; padding: 2px 8px; margin: 0; font-size: 14px; background-color: rgba(8, 7, 6, 0.80); border-width: 1px; border-color: rgba(0, 0, 0, 0); border-radius: 0; }
+.drop:hover { background-color: rgb(46, 40, 32); }
+.near { border-color: rgb(200, 164, 96); }
+.foe { position: absolute; translate: -50% -100%; align-items: center; }
+.foe-name { font-size: 13px; -unity-text-outline-width: 1px; -unity-text-outline-color: rgb(0, 0, 0); }
+.foe-bar { width: 64px; height: 5px; background-color: rgba(0, 0, 0, 0.8); }
+.foe-fill { height: 5px; background-color: rgb(170, 34, 28); }
+
+.panel { position: absolute; left: 50%; top: 46%; translate: -50% -50%; width: 520px; padding: 22px; background-color: rgba(16, 14, 12, 0.96); border-width: 1px; border-color: rgb(110, 92, 64); }
+.wide { width: 1080px; height: 700px; }
+.title { font-size: 26px; margin-bottom: 12px; -unity-font-style: bold; }
+.head { font-size: 13px; color: rgb(200, 164, 96); margin: 6px 0; }
+.text { white-space: normal; margin-bottom: 4px; }
+.dim { color: rgb(150, 142, 128); }
+.lore { color: rgb(190, 120, 70); -unity-font-style: italic; margin-top: 6px; }
+.up { color: rgb(130, 200, 120); }
+.down { color: rgb(224, 110, 96); }
+.item-name { font-size: 18px; white-space: normal; }
+.columns { flex-direction: row; flex-grow: 1; flex-shrink: 1; overflow: hidden; }
+.column { width: 32%; margin-right: 1%; }
+.detail { overflow: hidden; }
+.row-item { height: 27px; margin: 0 0 2px 0; padding: 0 8px; font-size: 14px; -unity-text-align: middle-left; background-color: rgb(32, 28, 24); border-width: 1px; border-color: rgba(0, 0, 0, 0); border-radius: 0; }
+.row-item:hover { background-color: rgb(54, 47, 38); }
+.empty { color: rgb(110, 104, 94); }
+.chosen { border-color: rgb(200, 164, 96); background-color: rgb(66, 54, 36); }
+.supports { flex-shrink: 0; margin-top: 8px; }
+.support-row { flex-direction: row; align-items: center; margin-bottom: 4px; }
+.support-name { width: 400px; }
+.support, .button { height: 28px; margin: 0 6px 0 0; padding: 0 12px; font-size: 14px; color: rgb(214, 206, 190); background-color: rgb(40, 35, 29); border-width: 1px; border-color: rgb(84, 72, 56); border-radius: 0; }
+.support:hover, .button:hover { background-color: rgb(66, 57, 45); }
+.big { height: 36px; margin: 8px 0 0 0; font-size: 16px; }

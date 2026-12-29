@@ -1,0 +1,1 @@
+{ "name": "Sellsword.Game", "rootNamespace": "Sellsword.Game", "references": ["Sellsword.Core", "Unity.InputSystem"], "autoReferenced": true }

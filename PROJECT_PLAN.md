@@ -173,3 +173,7 @@ Stages 1 and 2 matter most. After them, adding things is easy. Skip them, and ev
 ## Message to start each workshop chat
 
 > Read `contract/` and `<workshop>/README.md` first. You own only the `<workshop>/` folder. Don't change other folders or the contract. If you need something from another workshop, use a placeholder name and tell me. Show me the result on the workshop's test page before you export. Today I want: ...
+
+## Move to Unity
+
+New work goes into [`unity/`](unity/README.md), in the order listed there. The web game stays as the reference for feel. The workshops keep making the art and export it with `tools/unity/`.

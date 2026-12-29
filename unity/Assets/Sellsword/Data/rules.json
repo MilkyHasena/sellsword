@@ -1,0 +1,28 @@
+{
+  "damageKinds": ["physical", "cold", "fire"],
+  "resistCap": 75,
+  "armourFactor": 8,
+  "armourCap": 75,
+  "bag": 24,
+  "stats": {
+    "life":           { "name": "life", "base": 100, "min": 1 },
+    "mana":           { "name": "mana", "base": 50, "min": 1 },
+    "manaRegen":      { "name": "mana regeneration", "base": 5, "min": 0 },
+    "armour":         { "name": "armour", "base": 0, "min": 0 },
+    "fireResistance": { "name": "Fire resistance", "percent": true, "base": 0, "min": -60, "max": 75 },
+    "coldResistance": { "name": "Cold resistance", "percent": true, "base": 0, "min": -60, "max": 75 },
+    "moveSpeed":      { "name": "movement speed", "base": 100, "min": 50, "max": 160 },
+    "speed":          { "name": "attack and cast speed", "base": 100, "min": 40, "max": 400 },
+    "damage":         { "name": "damage" },
+    "taken":          { "name": "damage taken" },
+    "crit":           { "name": "critical chance", "percent": true },
+    "critDamage":     { "name": "critical damage", "percent": true, "base": 150, "min": 100 },
+    "area":           { "name": "area of effect" },
+    "projectiles":    { "name": "projectiles" },
+    "cost":           { "name": "mana cost" },
+    "recovery":       { "name": "cooldown recovery" },
+    "lifeOnKill":     { "name": "life for each kill", "base": 0 },
+    "manaOnKill":     { "name": "mana for each kill", "base": 0 },
+    "flask":          { "name": "flask healing", "base": 45, "min": 5 }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "monsters": {
+    "husk": { "name": "Husk", "life": 40, "damage": 22, "kind": "physical", "speed": 2.75, "turn": 5, "reach": 2.9, "dash": 2.3, "radius": 0.36, "rest": 0.6, "lead": 0.16, "xp": 10, "drops": 0.3, "fireResistance": -25 }
+  },
+  "traits": {
+    "swift":    { "name": "Swift",    "weight": 10, "mods": [ { "stat": "moveSpeed", "type": "increased", "value": 35 }, { "stat": "speed", "type": "increased", "value": 20 } ] },
+    "stout":    { "name": "Stout",    "weight": 10, "mods": [ { "stat": "life", "type": "more", "value": 60 } ] },
+    "scorched": { "name": "Scorched", "weight": 8,  "mods": [ { "stat": "damage", "type": "gain", "from": "physical", "to": "fire", "value": 40 }, { "stat": "fireResistance", "type": "flat", "value": 70 } ] },
+    "volatile": { "name": "Volatile", "weight": 6, "volatile": true, "mods": [] }
+  },
+  "waves": [
+    { "monster": "husk", "count": 1, "level": 1, "gift": "magic" },
+    { "monster": "husk", "count": 2, "level": 2 },
+    { "monster": "husk", "count": 3, "level": 4, "magic": 1, "gift": "rare" },
+    { "monster": "husk", "count": 4, "level": 6, "magic": 2 },
+    { "monster": "husk", "count": 6, "level": 8, "magic": 2, "rare": 1, "gift": "unique" }
+  ]
+}

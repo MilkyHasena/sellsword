@@ -1,0 +1,36 @@
+{
+  "nodes": {
+    "start":     { "name": "Sellsword", "kind": "start", "x": 0, "y": 0 },
+    "bolt1":     { "name": "Steady Hand",  "x": -1, "y": 1, "mods": [ { "stat": "damage", "type": "increased", "value": 8, "tags": ["projectile"] } ] },
+    "bolt2":     { "name": "Steady Hand",  "x": -2, "y": 2, "mods": [ { "stat": "damage", "type": "increased", "value": 8, "tags": ["projectile"] } ] },
+    "bolt3":     { "name": "Quick Hand",   "x": -2, "y": 3, "mods": [ { "stat": "speed", "type": "increased", "value": 4, "tags": ["attack"] } ] },
+    "marksman":  { "name": "Marksman", "kind": "notable", "x": -3, "y": 4, "mods": [ { "stat": "damage", "type": "increased", "value": 20, "tags": ["projectile"] }, { "stat": "crit", "type": "increased", "value": 30 } ] },
+    "volley":    { "name": "Volley", "kind": "keystone", "x": -4, "y": 5, "mods": [ { "stat": "projectiles", "type": "flat", "value": 1 }, { "stat": "speed", "type": "more", "value": -20, "tags": ["projectile"] } ] },
+    "fire1":     { "name": "Warm Hands",   "x": 0, "y": 1.4, "mods": [ { "stat": "damage", "type": "increased", "value": 10, "tags": ["fire"] } ] },
+    "fire2":     { "name": "Warm Hands",   "x": 0, "y": 2.4, "mods": [ { "stat": "damage", "type": "increased", "value": 10, "tags": ["fire"] } ] },
+    "fire3":     { "name": "Wide Burn",    "x": 1, "y": 3, "mods": [ { "stat": "area", "type": "increased", "value": 10 } ] },
+    "pyre":      { "name": "Pyre", "kind": "notable", "x": 0, "y": 4, "mods": [ { "stat": "damage", "type": "increased", "value": 25, "tags": ["fire"] }, { "stat": "area", "type": "increased", "value": 15 } ] },
+    "mana1":     { "name": "Clear Head",   "x": 1.2, "y": 1, "mods": [ { "stat": "mana", "type": "flat", "value": 8 } ] },
+    "mana2":     { "name": "Clear Head",   "x": 2.2, "y": 1.6, "mods": [ { "stat": "manaRegen", "type": "increased", "value": 12 } ] },
+    "well":      { "name": "Deep Well", "kind": "notable", "x": 3, "y": 2.6, "mods": [ { "stat": "mana", "type": "flat", "value": 20 }, { "stat": "manaRegen", "type": "increased", "value": 25 } ] },
+    "life1":     { "name": "Thick Skin",   "x": -1, "y": -1, "mods": [ { "stat": "life", "type": "flat", "value": 8 } ] },
+    "life2":     { "name": "Thick Skin",   "x": -2, "y": -1.6, "mods": [ { "stat": "life", "type": "flat", "value": 8 } ] },
+    "armour1":   { "name": "Buckled Tight","x": -2, "y": -2.6, "mods": [ { "stat": "armour", "type": "increased", "value": 12 } ] },
+    "veteran":   { "name": "Old Soldier", "kind": "notable", "x": -3, "y": -3.4, "mods": [ { "stat": "life", "type": "increased", "value": 8 }, { "stat": "armour", "type": "increased", "value": 25 } ] },
+    "unmoved":   { "name": "Unmoved", "kind": "keystone", "x": -4, "y": -4.4, "mods": [ { "stat": "taken", "type": "more", "value": -30, "when": "standing" }, { "stat": "moveSpeed", "type": "more", "value": -10 } ] },
+    "move1":     { "name": "Light Step",   "x": 1, "y": -1, "mods": [ { "stat": "moveSpeed", "type": "increased", "value": 3 } ] },
+    "move2":     { "name": "Light Step",   "x": 2, "y": -1.6, "mods": [ { "stat": "moveSpeed", "type": "increased", "value": 3 } ] },
+    "roll":      { "name": "Out of the Dust", "kind": "notable", "x": 3, "y": -2.4, "mods": [ { "stat": "damage", "type": "increased", "value": 30, "when": "afterDodge" }, { "stat": "moveSpeed", "type": "increased", "value": 4 } ] },
+    "frost1":    { "name": "Cold Breath",  "x": 3.2, "y": 0, "mods": [ { "stat": "damage", "type": "increased", "value": 10, "tags": ["cold"] } ] },
+    "frost2":    { "name": "Cold Breath",  "x": 4.2, "y": -0.6, "mods": [ { "stat": "coldResistance", "type": "flat", "value": 8 } ] },
+    "rime":      { "name": "Rime", "kind": "notable", "x": 5, "y": 0.4, "mods": [ { "stat": "damage", "type": "increased", "value": 25, "tags": ["cold"] }, { "stat": "recovery", "type": "increased", "value": 15 } ] }
+  },
+  "links": [
+    ["start", "bolt1"], ["bolt1", "bolt2"], ["bolt2", "bolt3"], ["bolt3", "marksman"], ["marksman", "volley"],
+    ["start", "fire1"], ["fire1", "fire2"], ["fire2", "fire3"], ["fire2", "pyre"], ["fire3", "pyre"], ["bolt2", "fire2"],
+    ["start", "mana1"], ["mana1", "mana2"], ["mana2", "well"], ["fire3", "well"],
+    ["start", "life1"], ["life1", "life2"], ["life2", "armour1"], ["armour1", "veteran"], ["veteran", "unmoved"],
+    ["start", "move1"], ["move1", "move2"], ["move2", "roll"],
+    ["mana2", "frost1"], ["frost1", "frost2"], ["frost2", "rime"], ["move2", "frost2"]
+  ]
+}

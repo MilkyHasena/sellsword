@@ -1,0 +1,1 @@
+{ "name": "Sellsword.Editor", "rootNamespace": "Sellsword.EditorTools", "references": ["Sellsword.Core", "Sellsword.Game", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"], "includePlatforms": ["Editor"], "autoReferenced": true }

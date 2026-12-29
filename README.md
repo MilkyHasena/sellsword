@@ -37,3 +37,7 @@ You need Python 3.13 and Node.js. Once, in this folder:
 - **Base human mesh, skeleton and body shapes** (`tools/blender/ext/`): MPFB / MakeHuman, CC0. See `tools/blender/ext/mpfb2/LICENSE.ASSETS.md`.
 - **three.js** (`game/lib/`): MIT. See `game/lib/three-LICENSE.txt`.
 - The clothes, hair, armour, animations, textures, sounds and level were made for this project. No licence to reuse them is given.
+
+## Unity version
+
+The Unity version is being built in [`unity/`](unity/README.md). It has its own rules, tests and guide.

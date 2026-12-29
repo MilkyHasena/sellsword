@@ -1,0 +1,32 @@
+{
+  "skills": {
+    "loose": {
+      "name": "Loose", "key": "main", "shape": "shot",
+      "tags": ["attack", "projectile", "physical"],
+      "damage": { "physical": 10 }, "crit": 6,
+      "length": 0.60, "release": 0.05,
+      "speed": 30, "life": 0.6, "radius": 0.2, "push": 0.42, "spread": 0.12
+    },
+    "fire_bolt": {
+      "name": "Fire Bolt", "key": "skill1", "shape": "shot", "clip": "Cast_Fire",
+      "tags": ["spell", "projectile", "area", "fire"],
+      "damage": { "fire": 20 }, "crit": 7, "mana": 10, "cooldown": 0.9,
+      "length": 0.66, "release": 0.28,
+      "speed": 15, "life": 1.5, "radius": 0.45, "splash": 1.6, "splashShare": 0.5, "push": 0.9, "spread": 0.2
+    },
+    "frost_ring": {
+      "name": "Frost Ring", "key": "skill2", "shape": "ring", "clip": "Cast_Ring",
+      "tags": ["spell", "area", "cold"],
+      "damage": { "cold": 8 }, "crit": 5, "mana": 12, "cooldown": 6,
+      "length": 0.76, "release": 0.36,
+      "reach": 3.6, "push": 0.9, "chill": 3.5
+    }
+  },
+  "supports": {
+    "split":    { "name": "Split",    "any": ["projectile"], "not": [], "mods": [ { "stat": "projectiles", "type": "flat", "value": 2 }, { "stat": "damage", "type": "more", "value": -35 } ] },
+    "weight":   { "name": "Weight",   "any": [], "not": [], "mods": [ { "stat": "damage", "type": "more", "value": 45 }, { "stat": "speed", "type": "more", "value": -20 } ] },
+    "haste":    { "name": "Haste",    "any": [], "not": [], "mods": [ { "stat": "speed", "type": "more", "value": 25 }, { "stat": "recovery", "type": "more", "value": 25 }, { "stat": "cost", "type": "more", "value": 20 } ] },
+    "wide":     { "name": "Wide",     "any": ["area"], "not": [], "mods": [ { "stat": "area", "type": "more", "value": 60 }, { "stat": "damage", "type": "more", "value": -10 } ] },
+    "kindling": { "name": "Kindling", "any": ["attack"], "not": ["spell"], "mods": [ { "stat": "damage", "type": "gain", "from": "physical", "to": "fire", "value": 35 }, { "stat": "cost", "type": "more", "value": 20 } ] }
+  }
+}

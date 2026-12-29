@@ -1,0 +1,67 @@
+{
+  "slots": ["head", "chest", "hands", "legs", "feet", "back"],
+  "start": ["coat", "bracers", "trousers", "boots", "scarf"],
+  "rarities": {
+    "plain":  { "weight": 45, "min": 0, "max": 0, "side": 0 },
+    "magic":  { "weight": 36, "min": 1, "max": 2, "side": 1 },
+    "rare":   { "weight": 15, "min": 4, "max": 6, "side": 3 },
+    "unique": { "weight": 4,  "min": 0, "max": 0, "side": 0 }
+  },
+  "bases": {
+    "coat":        { "name": "Leather Coat",   "slot": "chest", "tags": ["light", "chest"], "mods": [ { "stat": "moveSpeed", "type": "increased", "value": 4 } ] },
+    "breastplate": { "name": "Breastplate",    "slot": "chest", "tags": ["heavy", "chest"], "mods": [ { "stat": "armour", "type": "flat", "value": 45 }, { "stat": "moveSpeed", "type": "increased", "value": -4 } ] },
+    "shirt":       { "name": "Linen Shirt",    "slot": "chest", "tags": ["cloth", "chest"], "mods": [ { "stat": "mana", "type": "flat", "value": 12 } ] },
+    "bracers":     { "name": "Bracers",        "slot": "hands", "tags": ["light", "hands"], "mods": [ { "stat": "speed", "type": "increased", "value": 5 } ] },
+    "gauntlets":   { "name": "Gauntlets",      "slot": "hands", "tags": ["heavy", "hands"], "mods": [ { "stat": "armour", "type": "flat", "value": 18 } ] },
+    "trousers":    { "name": "Plated Trousers","slot": "legs",  "tags": ["light", "legs"],  "mods": [ { "stat": "armour", "type": "flat", "value": 12 } ] },
+    "hose":        { "name": "Quilted Hose",   "slot": "legs",  "tags": ["heavy", "legs"],  "mods": [ { "stat": "life", "type": "flat", "value": 12 } ] },
+    "breeches":    { "name": "Breeches",       "slot": "legs",  "tags": ["cloth", "legs"],  "mods": [ { "stat": "manaRegen", "type": "increased", "value": 20 } ] },
+    "boots":       { "name": "Strapped Boots", "slot": "feet",  "tags": ["light", "feet"],  "mods": [ { "stat": "moveSpeed", "type": "increased", "value": 5 } ] },
+    "greaves":     { "name": "Greaves",        "slot": "feet",  "tags": ["heavy", "feet"],  "mods": [ { "stat": "armour", "type": "flat", "value": 18 } ] },
+    "helm":        { "name": "Open Helm",      "slot": "head",  "tags": ["heavy", "head"],  "mods": [ { "stat": "armour", "type": "flat", "value": 20 } ] },
+    "scarf":       { "name": "Red Scarf",      "slot": "back",  "tags": ["light", "back"],  "mods": [ { "stat": "damage", "type": "increased", "value": 8, "tags": ["physical"] } ] },
+    "cape":        { "name": "Short Cape",     "slot": "back",  "tags": ["cloth", "back"],  "mods": [ { "stat": "damage", "type": "increased", "value": 10, "tags": ["fire"] } ] }
+  },
+  "affixes": {
+    "life":          { "name": "Stout",   "side": "prefix", "weights": { "any": 100 }, "mod": { "stat": "life", "type": "flat" },
+                       "tiers": [[1, 6, 12, 1], [4, 13, 20, 0.7], [8, 21, 32, 0.35]] },
+    "mana":          { "name": "Deep",    "side": "prefix", "weights": { "cloth": 120, "any": 60 }, "mod": { "stat": "mana", "type": "flat" },
+                       "tiers": [[1, 5, 9, 1], [5, 10, 18, 0.6]] },
+    "armour":        { "name": "Guarded", "side": "prefix", "weights": { "heavy": 120, "cloth": 0, "any": 50 }, "mod": { "stat": "armour", "type": "flat" },
+                       "tiers": [[1, 8, 16, 1], [5, 17, 34, 0.6]] },
+    "flat_physical": { "name": "Honed",   "side": "prefix", "weights": { "hands": 90, "head": 40, "back": 40, "any": 30 }, "mod": { "stat": "damage", "type": "flat", "tags": ["physical", "attack"] },
+                       "tiers": [[1, 1, 2, 1], [6, 3, 4, 0.4]] },
+    "physical":      { "name": "Keen",    "side": "prefix", "weights": { "any": 80 }, "mod": { "stat": "damage", "type": "increased", "tags": ["physical"] },
+                       "tiers": [[1, 8, 14, 1], [4, 15, 24, 0.6], [8, 25, 38, 0.3]] },
+    "fire":          { "name": "Burning", "side": "prefix", "weights": { "any": 80 }, "mod": { "stat": "damage", "type": "increased", "tags": ["fire"] },
+                       "tiers": [[1, 8, 14, 1], [4, 15, 24, 0.6], [8, 25, 38, 0.3]] },
+    "cold":          { "name": "Rimed",   "side": "prefix", "weights": { "any": 60 }, "mod": { "stat": "damage", "type": "increased", "tags": ["cold"] },
+                       "tiers": [[1, 8, 14, 1], [4, 15, 24, 0.6]] },
+    "speed":         { "name": "Quick",   "side": "suffix", "weights": { "hands": 90, "any": 25 }, "mod": { "stat": "speed", "type": "increased" },
+                       "tiers": [[1, 4, 7, 1], [6, 8, 12, 0.5]] },
+    "move":          { "name": "Fleet",   "side": "suffix", "weights": { "feet": 120, "any": 10 }, "mod": { "stat": "moveSpeed", "type": "increased" },
+                       "tiers": [[1, 4, 8, 1], [6, 9, 14, 0.4]] },
+    "fire_res":      { "name": "Tempered","side": "suffix", "weights": { "any": 90 }, "mod": { "stat": "fireResistance", "type": "flat" },
+                       "tiers": [[1, 6, 12, 1], [5, 13, 22, 0.6]] },
+    "cold_res":      { "name": "Furred",  "side": "suffix", "weights": { "any": 90 }, "mod": { "stat": "coldResistance", "type": "flat" },
+                       "tiers": [[1, 6, 12, 1], [5, 13, 22, 0.6]] },
+    "crit":          { "name": "Cruel",   "side": "suffix", "weights": { "head": 80, "hands": 80, "any": 30 }, "mod": { "stat": "crit", "type": "increased" },
+                       "tiers": [[1, 10, 20, 1], [6, 21, 35, 0.5]] },
+    "regen":         { "name": "Clear",   "side": "suffix", "weights": { "cloth": 100, "any": 50 }, "mod": { "stat": "manaRegen", "type": "increased" },
+                       "tiers": [[1, 12, 25, 1], [5, 26, 40, 0.6]] },
+    "life_kill":     { "name": "Hungry",  "side": "suffix", "weights": { "any": 45 }, "mod": { "stat": "lifeOnKill", "type": "flat" },
+                       "tiers": [[1, 1, 2, 1], [7, 3, 4, 0.5]] }
+  },
+  "uniques": {
+    "long_watch":     { "name": "The Long Watch",    "base": "breastplate", "lore": "He did not move for nine days.", "mods": [ { "stat": "damage", "type": "more", "value": 40, "when": "standing" }, { "stat": "taken", "type": "more", "value": -40, "when": "standing" }, { "stat": "moveSpeed", "type": "increased", "value": -6 } ] },
+    "threefold":      { "name": "Threefold Hands",   "base": "bracers",     "lore": "One for the eye, one for the heart, one for luck.", "mods": [ { "stat": "projectiles", "type": "flat", "value": 2 }, { "stat": "damage", "type": "more", "value": -35, "tags": ["projectile"] } ] },
+    "ambusher":       { "name": "Ambusher's Stride", "base": "trousers",    "lore": "The roll was never the escape.", "mods": [ { "stat": "damage", "type": "more", "value": 60, "when": "afterDodge" }, { "stat": "moveSpeed", "type": "increased", "value": 5 } ] },
+    "cinder_shot":    { "name": "Cinderstep",        "base": "greaves",     "lore": "Every road he took, burned.", "mods": [ { "stat": "damage", "type": "gain", "from": "physical", "to": "fire", "value": 50 }, { "stat": "fireResistance", "type": "flat", "value": 20 } ] },
+    "red_harvest":    { "name": "The Red Harvest",   "base": "scarf",       "lore": "It was white once.", "mods": [ { "stat": "lifeOnKill", "type": "flat", "value": 6 }, { "stat": "manaOnKill", "type": "flat", "value": 8 }, { "stat": "life", "type": "more", "value": -15 } ] },
+    "last_ember":     { "name": "The Last Ember",    "base": "helm",        "lore": "Brightest just before.", "mods": [ { "stat": "damage", "type": "more", "value": 50, "when": "lowLife" }, { "stat": "speed", "type": "increased", "value": 20, "when": "lowLife" } ] }
+  },
+  "names": {
+    "first": ["Raven", "Ash", "Grave", "Iron", "Storm", "Thorn", "Wolf", "Dusk", "Bone", "Oath"],
+    "last": ["Ward", "Hide", "Mark", "Shroud", "Vow", "Shell", "Song", "Weave", "Keep", "Bane"]
+  }
+}
