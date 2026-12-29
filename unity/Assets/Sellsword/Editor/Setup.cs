@@ -44,26 +44,47 @@ namespace Sellsword.EditorTools
             finally { EditorUtility.ClearProgressBar(); }
         }
         static void Step(string what, float at) { if (!Application.isBatchMode) EditorUtility.DisplayProgressBar("Setting up Sellsword", what, at); }
-        static T Load<T>(string path) where T : Object { var a = AssetDatabase.LoadAssetAtPath<T>(path); if (a == null) throw new FileNotFoundException("Could not load " + path); return a; }
+        static T Find<T>(string path) where T : Object
+        {
+            var a = AssetDatabase.LoadAssetAtPath<T>(path); if (a != null || !File.Exists(path)) return a;
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport | ImportAssetOptions.ForceUpdate); return AssetDatabase.LoadAssetAtPath<T>(path);
+        }
+        static T Load<T>(string path) where T : Object { var a = Find<T>(path); if (a == null) throw new FileNotFoundException("Could not load " + Why(path)); return a; }
+        /// Everything needed to see from one line in the Console why a file did not load.
+        static string Why(string path)
+        {
+            if (!File.Exists(path)) return path + ". The file is not in the project folder, so the download or unzip was incomplete."; var im = AssetImporter.GetAtPath(path); var t = AssetDatabase.GetMainAssetTypeAtPath(path);
+            return path + ". The file is there (" + new FileInfo(path).Length + " bytes) but Unity did not import it: importer " + (im == null ? "none" : im.GetType().Name) + ", asset type " + (t == null ? "none" : t.Name) + ", Unity " + Application.unityVersion + ".";
+        }
+        /// A picture. If Unity will not import it, it is read straight from the file, and if there is no file the material stays plain: a missing picture never stops the game.
+        static Texture2D Picture(string path)
+        {
+            var a = Find<Texture2D>(path); if (a != null) return a; string copy = Made + Path.GetFileNameWithoutExtension(path) + ".asset"; a = AssetDatabase.LoadAssetAtPath<Texture2D>(copy); if (a != null) return a;
+            Debug.LogWarning("Going on without the normal import of " + Why(path)); if (!File.Exists(path)) return null; bool palette = !path.Contains("/tex/");
+            var t = new Texture2D(2, 2, TextureFormat.RGBA32, !palette, !Path.GetFileNameWithoutExtension(path).EndsWith("_c")); if (!t.LoadImage(File.ReadAllBytes(path))) { Debug.LogWarning("The picture is damaged: " + path); Object.DestroyImmediate(t); return null; }
+            t.name = Path.GetFileNameWithoutExtension(path); if (palette) t.filterMode = FilterMode.Point; else t.anisoLevel = 4; return Save(t, copy);
+        }
         static T Save<T>(T made, string path) where T : Object { AssetDatabase.DeleteAsset(path); AssetDatabase.CreateAsset(made, path); return made; }
 
         static void Pipeline()
         {
+            GraphicsSettings.defaultRenderPipeline = null;   // let go of the old one before it is replaced, or Unity reports a missing renderer
             var draw = ScriptableObject.CreateInstance<UniversalRendererData>(); draw.postProcessData = Load<PostProcessData>("Packages/com.unity.render-pipelines.universal/Runtime/Data/PostProcessData.asset"); Save(draw, Made + "Renderer.asset");
             var urp = UniversalRenderPipelineAsset.Create(draw); urp.supportsHDR = true; urp.shadowDistance = 45; urp.maxAdditionalLightsCount = 8; Save(urp, Made + "Pipeline.asset"); GraphicsSettings.defaultRenderPipeline = urp;
         }
         static void Textures()
         {
-            foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { Top + "Art" }))
+            // goes by the files on disk, so a picture that Unity has not imported properly is not passed over
+            foreach (var file in Directory.GetFiles(Top + "Art", "*.*", SearchOption.AllDirectories))
             {
-                var path = AssetDatabase.GUIDToAssetPath(guid); var im = AssetImporter.GetAtPath(path) as TextureImporter; if (im == null) continue; var n = Path.GetFileNameWithoutExtension(path);
-                if (n.EndsWith("_n")) im.textureType = TextureImporterType.NormalMap; else { im.textureType = TextureImporterType.Default; im.sRGBTexture = n.EndsWith("_c"); }
+                if (!file.EndsWith(".jpg") && !file.EndsWith(".png")) continue; var path = file.Replace('\\', '/'); var im = AssetImporter.GetAtPath(path) as TextureImporter; if (im == null) continue; var n = Path.GetFileNameWithoutExtension(path);
+                im.textureShape = TextureImporterShape.Texture2D; if (n.EndsWith("_n")) im.textureType = TextureImporterType.NormalMap; else { im.textureType = TextureImporterType.Default; im.sRGBTexture = n.EndsWith("_c"); }
                 if (n == "hero_hair_c" || n == "husk_c") { im.mipmapEnabled = false; im.filterMode = FilterMode.Point; im.textureCompression = TextureImporterCompression.Uncompressed; im.npotScale = TextureImporterNPOTScale.None; } im.anisoLevel = 4; im.SaveAndReimport();
             }
         }
         static void Model(string name)
         {
-            var im = (ModelImporter)AssetImporter.GetAtPath(Top + "Art/" + name + ".fbx"); im.bakeAxisConversion = true; im.materialImportMode = ModelImporterMaterialImportMode.None; im.importCameras = false; im.importLights = false; im.importBlendShapes = false;
+            var path = Top + "Art/" + name + ".fbx"; Load<GameObject>(path); var im = (ModelImporter)AssetImporter.GetAtPath(path); im.bakeAxisConversion = true; im.materialImportMode = ModelImporterMaterialImportMode.None; im.importCameras = false; im.importLights = false; im.importBlendShapes = false;
             im.animationType = ModelImporterAnimationType.Generic; im.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel; im.optimizeGameObjects = false; im.importAnimation = true; im.SaveAndReimport();
             var clips = im.defaultClipAnimations; foreach (var c in clips) { c.name = c.name.Substring(c.name.LastIndexOf('|') + 1); c.loopTime = System.Array.Exists(Loops, l => c.name == l || c.name.StartsWith(l + "_")); } im.clipAnimations = clips; im.SaveAndReimport();
         }
@@ -76,8 +97,9 @@ namespace Sellsword.EditorTools
         static Material Lit(string name, Color colour, float smooth, string tex = null, float tile = 1)
         {
             var m = Mat(name, "Universal Render Pipeline/Lit", colour); m.SetFloat("_Smoothness", smooth); if (tex == null) return m; string p = Top + "Art/tex/" + tex;
-            m.SetTexture("_BaseMap", Load<Texture2D>(p + "_c.jpg")); m.SetTexture("_BumpMap", Load<Texture2D>(p + "_n.jpg")); m.EnableKeyword("_NORMALMAP"); m.SetTexture("_MetallicGlossMap", Load<Texture2D>(p + "_m.png")); m.EnableKeyword("_METALLICSPECGLOSSMAP");
-            var o = AssetDatabase.LoadAssetAtPath<Texture2D>(p + "_o.jpg"); if (o != null) { m.SetTexture("_OcclusionMap", o); m.EnableKeyword("_OCCLUSIONMAP"); } m.SetTextureScale("_BaseMap", Vector2.one * tile); EditorUtility.SetDirty(m); return m;
+            Texture2D c = Picture(p + "_c.jpg"), n = Picture(p + "_n.jpg"), k = Picture(p + "_m.png"), o = File.Exists(p + "_o.jpg") ? Picture(p + "_o.jpg") : null; if (c != null) m.SetTexture("_BaseMap", c);
+            if (n != null) { m.SetTexture("_BumpMap", n); m.EnableKeyword("_NORMALMAP"); } if (k != null) { m.SetTexture("_MetallicGlossMap", k); m.EnableKeyword("_METALLICSPECGLOSSMAP"); } else m.SetFloat("_Smoothness", .3f); if (o != null) { m.SetTexture("_OcclusionMap", o); m.EnableKeyword("_OCCLUSIONMAP"); }
+            m.SetTextureScale("_BaseMap", Vector2.one * tile); EditorUtility.SetDirty(m); return m;
         }
         static Material Shine(Material m) { m.EnableKeyword("_EMISSION"); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive; EditorUtility.SetDirty(m); return m; }
         static Material Glow()
@@ -89,8 +111,8 @@ namespace Sellsword.EditorTools
         static GameObject Prefab(string name)
         {
             var by = new Dictionary<string, Material>();
-            if (name == "hero") { by["atlasA"] = Lit("Hero cloth", Color.white, 1, "hero_A"); by["atlasB"] = Lit("Hero leather", Color.white, 1, "hero_B"); var h = Lit("Hero hair", Color.white, .35f); h.SetTexture("_BaseMap", Load<Texture2D>(Top + "Art/hero_hair_c.png")); h.SetFloat("_Cull", 0); h.doubleSidedGI = true; by["hair"] = h; foreach (var k in new[] { "atlasA", "atlasB" }) by[k].SetFloat("_Cull", 0); }
-            else { var c = Shine(Lit("Husk", Color.white, .15f)); c.SetTexture("_BaseMap", Load<Texture2D>(Top + "Art/husk_c.png")); c.SetFloat("_Cull", 0); by["husk"] = c; var e = Shine(Lit("Husk eyes", new Color(.5f, .8f, 1), .5f)); e.SetColor("_EmissionColor", new Color(1.6f, 3.4f, 4.6f)); by["eyes"] = e; }
+            if (name == "hero") { by["atlasA"] = Lit("Hero cloth", Color.white, 1, "hero_A"); by["atlasB"] = Lit("Hero leather", Color.white, 1, "hero_B"); var h = Lit("Hero hair", Color.white, .35f); h.SetTexture("_BaseMap", Picture(Top + "Art/hero_hair_c.png")); h.SetFloat("_Cull", 0); h.doubleSidedGI = true; by["hair"] = h; foreach (var k in new[] { "atlasA", "atlasB" }) by[k].SetFloat("_Cull", 0); }
+            else { var c = Shine(Lit("Husk", Color.white, .15f)); c.SetTexture("_BaseMap", Picture(Top + "Art/husk_c.png")); c.SetFloat("_Cull", 0); by["husk"] = c; var e = Shine(Lit("Husk eyes", new Color(.5f, .8f, 1), .5f)); e.SetColor("_EmissionColor", new Color(1.6f, 3.4f, 4.6f)); by["eyes"] = e; }
             var o = (GameObject)PrefabUtility.InstantiatePrefab(Load<GameObject>(Top + "Art/" + name + ".fbx"));
             foreach (var r in o.GetComponentsInChildren<Renderer>()) { Material m = null; foreach (var k in by) if (r.name.EndsWith(k.Key)) { m = k.Value; break; } if (m == null) { Debug.LogWarning("No material for " + r.name); continue; } var all = new Material[r.sharedMaterials.Length]; for (int i = 0; i < all.Length; i++) all[i] = m; r.sharedMaterials = all; var s = r as SkinnedMeshRenderer; if (s != null) s.updateWhenOffscreen = true; }
             var made = PrefabUtility.SaveAsPrefabAsset(o, Made + name + ".prefab"); Object.DestroyImmediate(o); return made;
